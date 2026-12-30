@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install lightweight test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install \
+            fastapi uvicorn pydantic python-multipart httpx \
+            sqlalchemy alembic psycopg2-binary python-dotenv \
+            pyyaml loguru numpy Pillow pypdf python-docx \
+            pytest pytest-asyncio
+          pip install --no-deps -e .
+
+      - name: Validate compliance ontology schema and packs
+        run: python ontology/validate.py
+
+      - name: Run ontology retrieval benchmarks
+        run: python ontology/benchmark/run_retrieval_tests.py
+
+      - name: Run unit test suite
+        run: pytest -q -m "not integration" --tb=short
+
+      - name: Validate Chrome extension manifest
+        run: |
+          python -c "import json; d = json.load(open('extension/manifest.json', encoding='utf-8')); assert d['manifest_version'] == 3; print('Extension manifest OK:', d['name'], d['version'])"

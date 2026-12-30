@@ -1,6 +1,7 @@
 # zataone FastAPI application entry point
 
 from __future__ import annotations
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 from typing import Any
@@ -20,22 +21,42 @@ _WEB_DIR = Path(
     Path(__file__).resolve().parent.parent.parent / "web"
 )
 
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    """Sweep assets stuck in 'processing' (instance recycles kill bg threads)."""
+    from zataone.core.reaper import start_reaper
+
+    start_reaper()
+    yield
+
+
 app = FastAPI(
-    title="zataone",
+    title="Gramtics (ZataOne)",
     description="AI Compliance Platform — Deterministic, evidence-first architecture",
     version="0.1.0",
+    lifespan=_lifespan,
 )
 
-# Browser uploads from a separate origin (static site / local HTML) need CORS.
+# Browser uploads from a separate origin (static site / local HTML / Chrome extension) need CORS.
 # Production: CORS_ORIGINS=https://app.example.com,https://www.example.com
+# Chrome extension: allowed via CORS_ORIGIN_REGEX (default chrome-extension://.* unless disabled)
 # Dev-only escape hatch: CORS_ALLOW_ALL=true (do not use in production)
 _origins_env = os.environ.get("CORS_ORIGINS", "").strip()
+_origin_regex_env = os.environ.get("CORS_ORIGIN_REGEX", "").strip()
+_allow_ext_env = os.environ.get("CORS_ALLOW_CHROME_EXTENSION", "true").strip().lower()
+_allow_origin_regex: str | None = None
+
 if os.environ.get("CORS_ALLOW_ALL", "").lower() in ("1", "true", "yes"):
     _cors_origins = ["*"]
     _cors_credentials = False
 elif _origins_env:
     _cors_credentials = True
     _cors_origins = [o.strip() for o in _origins_env.split(",") if o.strip()]
+    if _origin_regex_env:
+        _allow_origin_regex = _origin_regex_env
+    elif _allow_ext_env not in ("0", "false", "no", "off"):
+        _allow_origin_regex = r"^chrome-extension://[a-z]{32}$"
 else:
     _cors_credentials = True
     _cors_origins = [
@@ -48,10 +69,15 @@ else:
         "http://localhost:8080",
         "http://127.0.0.1:8080",
     ]
+    if _origin_regex_env:
+        _allow_origin_regex = _origin_regex_env
+    elif _allow_ext_env not in ("0", "false", "no", "off"):
+        _allow_origin_regex = r"^chrome-extension://[a-z]{32}$"
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
+    allow_origin_regex=_allow_origin_regex,
     allow_credentials=_cors_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -63,7 +89,7 @@ async def _no_cache_ui_html(request: Request, call_next):
     """Avoid stale /ui/*.html after deploy (Safari especially caches static HTML)."""
     response = await call_next(request)
     p = request.url.path
-    if p == "/" or (p.startswith("/ui/") and (p.endswith(".html") or p.endswith(".htm"))):
+    if p in ("/", "/legacy") or (p.startswith("/ui/") and (p.endswith(".html") or p.endswith(".htm"))):
         response.headers["Cache-Control"] = "no-store, max-age=0, must-revalidate"
         response.headers["Pragma"] = "no-cache"
     return response
@@ -72,14 +98,6 @@ async def _no_cache_ui_html(request: Request, call_next):
 app.include_router(api_router)                          # legacy: /assets
 app.include_router(api_router, prefix="/api/v1")        # versioned: /api/v1/assets
 app.include_router(admin_router)
-
-
-@app.on_event("startup")
-def _start_reaper() -> None:
-    """Sweep assets stuck in 'processing' (instance recycles kill bg threads)."""
-    from zataone.core.reaper import start_reaper
-
-    start_reaper()
 
 if _WEB_DIR.is_dir():
     app.mount(
@@ -92,15 +110,18 @@ if _WEB_DIR.is_dir():
 def _service_index() -> dict[str, str]:
     """Machine-readable service map (kept for scripts and Accept: application/json)."""
     out: dict[str, str] = {
-        "service": "zataone",
+        "service": "gramtics",
+        "engine": "zataone",
         "docs": "/docs",
         "health": "/health",
+        "instant_check": "/api/v1/check/instant",
     }
     if _WEB_DIR.is_dir():
         out["ui"] = "/ui/policylens.html"
         out["review_ui"] = "/ui/reviewlens.html"
         out["ui_internal"] = "/ui/policylens-dev.html"
         out["home"] = "/"
+        out["legacy_home"] = "/legacy"
     return out
 
 
@@ -112,12 +133,21 @@ def api_index() -> dict[str, str]:
 
 @app.get("/")
 def root(request: Request):
-    """Marketing site for browsers; JSON if the client asks for it."""
+    """Gramtics landing page for browsers; JSON if the client asks for it."""
     landing = _WEB_DIR / "home.html"
     accept = (request.headers.get("accept") or "").lower()
     prefer_json = "application/json" in accept and "text/html" not in accept
     if landing.is_file() and not prefer_json:
         return FileResponse(landing, media_type="text/html; charset=utf-8")
+    return _service_index()
+
+
+@app.get("/legacy")
+def legacy_home():
+    """Previous landing page kept available for side-by-side team comparison."""
+    legacy = _WEB_DIR / "home-legacy.html"
+    if legacy.is_file():
+        return FileResponse(legacy, media_type="text/html; charset=utf-8")
     return _service_index()
 
 

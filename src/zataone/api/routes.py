@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import threading
+import time
 import uuid
 from datetime import datetime
 from types import SimpleNamespace
@@ -131,9 +132,25 @@ def _asset_common_fields(asset: Any) -> dict[str, Any]:
     }
 
 
-def _asset_status_dict(session: Any, asset_id: uuid.UUID) -> dict[str, Any] | None:
-    """Build GET /assets/{id} payload, or None if asset missing."""
-    asset = session.query(AssetModel).filter(AssetModel.id == asset_id).first()
+def _get_owned_asset(
+    session: Any,
+    asset_id: uuid.UUID,
+    tenant_id: uuid.UUID | None,
+) -> AssetModel | None:
+    """Fetch asset by id, scoped to tenant_id when present (prevents cross-tenant access)."""
+    q = session.query(AssetModel).filter(AssetModel.id == asset_id)
+    if tenant_id is not None:
+        q = q.filter(AssetModel.tenant_id == tenant_id)
+    return q.first()
+
+
+def _asset_status_dict(
+    session: Any,
+    asset_id: uuid.UUID,
+    tenant_id: uuid.UUID | None = None,
+) -> dict[str, Any] | None:
+    """Build GET /assets/{id} payload, or None if asset missing or not owned by tenant."""
+    asset = _get_owned_asset(session, asset_id, tenant_id)
     if asset is None:
         return None
 
@@ -233,6 +250,158 @@ class ReviewDecisionRequest(BaseModel):
         ),
     )
     source: Literal["human_review", "appeal", "platform_feedback"] = "human_review"
+
+
+class InstantCheckRequest(BaseModel):
+    """Request body for POST /check/instant (stateless, low-latency text check)."""
+
+    text: str = Field(..., min_length=1, max_length=50000, description="Ad copy or page text to check")
+    platform: str | None = Field(
+        None,
+        description="Ad platform scope: all | meta | google | tiktok | linkedin | amazon | x | snapchat | pinterest | reddit | microsoft",
+    )
+    jurisdiction: str | None = Field("US", description="Jurisdiction code (US, EU, UK, CA, AU)")
+    source_url: str | None = Field(None, max_length=2048, description="Optional page or ad manager URL")
+    include_virality: bool = Field(False, description="Include offline Virality Index heuristic")
+
+
+_instant_engine: Any = None
+_instant_engine_lock = threading.Lock()
+
+
+def _get_instant_hybrid_engine():
+    """Singleton HybridEngine for stateless /check/instant calls."""
+    global _instant_engine
+    if _instant_engine is None:
+        with _instant_engine_lock:
+            if _instant_engine is None:
+                from zataone.policy_engine.hybrid import HybridEngine
+
+                _instant_engine = HybridEngine()
+    return _instant_engine
+
+
+def _instant_check_auth(
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+    x_tenant_id: str | None = Header(None, alias="X-Tenant-ID"),
+) -> AuthContext:
+    """
+    Auth dependency for /check/instant.
+
+    Follows standard API-key auth by default. Set ZATAONE_PUBLIC_INSTANT_CHECK=1
+    to allow public landing-page demo checks without an API key while keeping
+    /assets and /review-queue protected.
+    """
+    if os.environ.get("ZATAONE_PUBLIC_INSTANT_CHECK", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        if not x_api_key:
+            return AuthContext(tenant_id=None, api_key_id=None, authenticated=False)
+    return get_auth_context(x_api_key=x_api_key, x_tenant_id=x_tenant_id)
+
+
+@router.post("/check/instant")
+def post_check_instant(
+    body: InstantCheckRequest,
+    auth: AuthContext = Depends(_instant_check_auth),
+    x_platform: str | None = Header(None, alias="X-Platform"),
+    x_jurisdiction: str | None = Header(None, alias="X-Jurisdiction"),
+) -> dict[str, Any]:
+    """
+    Stateless, sub-20ms deterministic ad-copy compliance check.
+
+    Built for the Gramtics Chrome extension and live landing-page checker:
+    runs the deterministic HybridEngine pattern packs in memory without
+    writing an asset row or invoking external LLMs. Use POST /assets for
+    full multimodal inspection, persistence, and ReviewLens escalation.
+    """
+    from zataone.policy_engine.corpus.ontology_platform import (
+        clause_matches_platform,
+        normalize_platform,
+    )
+    from zataone.services.verdict_service import VerdictService
+
+    t0 = time.perf_counter()
+    platform = normalize_platform(body.platform or x_platform or "all")
+    jurisdiction = _JR().normalize(body.jurisdiction or x_jurisdiction or "US")
+    text = body.text.strip()
+
+    engine = _get_instant_hybrid_engine()
+    active_rule_ids: set[str] | None = None
+    if platform != "all":
+        matched_rules: set[str] = set()
+        for pack in engine._packs.values():
+            cids = pack.clause_ids or []
+            if not cids or any(clause_matches_platform(str(c), platform) for c in cids):
+                if pack.source_rule_ids:
+                    matched_rules.update(str(r) for r in pack.source_rule_ids)
+                else:
+                    matched_rules.add(pack.primary_rule_id)
+        active_rule_ids = matched_rules
+
+    doc = SimpleNamespace(normalized_text=text, scene_descriptions=[], source_signal_ids=[])
+    eval_result = engine.evaluate_full([], document=doc, active_rule_ids=active_rule_ids)
+
+    raw_violations: list[dict[str, Any]] = []
+    for v in eval_result.violations:
+        ev = dict(v.evidence_data or {})
+        pack = engine._packs.get(str(ev.get("canonical_id") or ""))
+        clause_ids = list(ev.get("clause_ids") or [])
+        if platform != "all" and clause_ids:
+            filtered_cids = [c for c in clause_ids if clause_matches_platform(str(c), platform)]
+            if filtered_cids:
+                clause_ids = filtered_cids
+        raw_violations.append(
+            {
+                "rule_id": v.rule_id,
+                "canonical_id": ev.get("canonical_id") or v.rule_id,
+                "category_id": ev.get("category_id") or (pack.category_id if pack else None),
+                "violation_type": v.violation_type,
+                "severity": (pack.severity.upper() if pack else "HIGH"),
+                "severity_score": float(v.severity or 0.7),
+                "confidence": float(ev.get("confidence") or 0.7),
+                "priority": int(ev.get("priority") or (pack.priority if pack else 60)),
+                "matched_text": ev.get("source_text") or ev.get("matched_text"),
+                "matched_term": ev.get("matched_term") or ev.get("matched_text"),
+                "matcher": ev.get("matcher"),
+                "span": ev.get("matched_span"),
+                "clause_ids": clause_ids,
+                "is_absolute": bool(pack.is_absolute) if pack else False,
+                "qualifier_classes": list(pack.qualifier_classes) if pack else [],
+                "evidence_data": ev,
+            }
+        )
+
+    verdict_bundle = VerdictService().generate({"violations": raw_violations, "signals": []})
+    status_str = verdict_bundle["status"]
+    if not raw_violations and eval_result.semantic_review_recommended:
+        status_str = "REVIEW_REQUIRED"
+
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    out: dict[str, Any] = {
+        "mode": "instant",
+        "status": "completed",
+        "compliance_status": status_str,
+        "verdict": verdict_bundle["verdict"],
+        "risk_score": verdict_bundle["risk_score"],
+        "platform": platform,
+        "jurisdiction": jurisdiction,
+        "packs_evaluated": eval_result.packs_evaluated,
+        "latency_ms": latency_ms,
+        "semantic_review_recommended": eval_result.semantic_review_recommended,
+        "violations": raw_violations,
+        "fix_suggestions": verdict_bundle["fix_suggestions"],
+    }
+    if body.source_url:
+        out["source_url"] = body.source_url
+    if body.include_virality:
+        from zataone.services.virality_review_service import score_virality_offline
+
+        out["virality_index"] = score_virality_offline(text)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -878,6 +1047,7 @@ async def post_assets_audio(
 @router.get("/assets/{asset_id}")
 def get_asset(
     asset_id: uuid.UUID = Path(..., description="Asset ID from POST response"),
+    auth: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     """
     Get asset status and verdict.
@@ -887,7 +1057,7 @@ def get_asset(
     """
     session = get_session_factory()()
     try:
-        out = _asset_status_dict(session, asset_id)
+        out = _asset_status_dict(session, asset_id, tenant_id=auth.tenant_id)
         if out is None:
             raise HTTPException(status_code=404, detail="Asset not found")
         return out
@@ -898,11 +1068,12 @@ def get_asset(
 @router.get("/assets/{asset_id}/media")
 def get_asset_media(
     asset_id: uuid.UUID = Path(..., description="Asset ID"),
+    auth: AuthContext = Depends(get_auth_context),
 ) -> Response:
     """Serve the original uploaded media (image/audio/text) for review UIs."""
     session = get_session_factory()()
     try:
-        asset = session.query(AssetModel).filter(AssetModel.id == asset_id).first()
+        asset = _get_owned_asset(session, asset_id, auth.tenant_id)
         if asset is None:
             raise HTTPException(status_code=404, detail="Asset not found")
         if not asset.storage_uri:
@@ -1122,10 +1293,15 @@ def post_asset_review(
 @router.get("/assets/{asset_id}/reviews")
 def get_asset_reviews(
     asset_id: uuid.UUID = Path(..., description="Asset ID"),
+    auth: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     """All recorded review decisions for an asset (audit/history view)."""
     session = get_session_factory()()
     try:
+        if auth.tenant_id is not None:
+            asset = _get_owned_asset(session, asset_id, auth.tenant_id)
+            if asset is None:
+                raise HTTPException(status_code=404, detail="Asset not found")
         items = ReviewService().decisions_for_asset(session, asset_id)
         return {"items": items, "count": len(items)}
     finally:
@@ -1161,6 +1337,7 @@ def _model_to_dict(obj: Any, exclude: set[str] | None = None) -> dict[str, Any]:
 async def post_llm_final_review(
     asset_id: uuid.UUID = Path(..., description="Asset with completed compliance verdict"),
     file: UploadFile | None = File(None),
+    auth: AuthContext = Depends(get_auth_context),
     x_domain: str | None = Header(None, alias="X-Domain"),
 ) -> dict[str, Any]:
     """
@@ -1178,6 +1355,8 @@ async def post_llm_final_review(
 
     session = get_session_factory()()
     try:
+        if auth.tenant_id is not None and _get_owned_asset(session, asset_id, auth.tenant_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found")
         try:
             stored, vlm_status = run_llm_final_review(
                 session, asset_id, domain=domain, image_bytes=image_bytes
@@ -1217,6 +1396,7 @@ async def post_llm_final_review(
 @router.post("/assets/{asset_id}/virality-review")
 async def post_virality_review(
     asset_id: uuid.UUID = Path(..., description="Asset with ad copy (text, or extracted document text)"),
+    auth: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     """
     Virality Index pass (advisory). Separate from compliance; does not change the policy verdict.
@@ -1226,6 +1406,8 @@ async def post_virality_review(
     """
     session = get_session_factory()()
     try:
+        if auth.tenant_id is not None and _get_owned_asset(session, asset_id, auth.tenant_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found")
         try:
             stored = run_virality_review(session, asset_id)
         except AssetNotReadyForViralityReview as e:
@@ -1257,6 +1439,7 @@ async def post_virality_review(
 @router.get("/assets/{asset_id}/graph")
 def get_asset_graph(
     asset_id: uuid.UUID = Path(..., description="Asset ID"),
+    auth: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     """
     Get full evidence graph for an asset.
@@ -1265,7 +1448,7 @@ def get_asset_graph(
     """
     session = get_session_factory()()
     try:
-        asset = session.query(AssetModel).filter(AssetModel.id == asset_id).first()
+        asset = _get_owned_asset(session, asset_id, auth.tenant_id)
         if asset is None:
             raise HTTPException(status_code=404, detail="Asset not found")
 

@@ -3,506 +3,631 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Under Intelligence — AI compliance checker for ad copy</title>
-  <meta name="description" content="Paste your ad copy and check it for compliance. A deterministic matcher cites the exact clause, the quote and the trigger — evidence, not a guess." />
+  <title>Gramtics — Instant Ad Compliance Checker</title>
+  <meta name="description" content="Check ad copy and creatives for Meta, Google, TikTok, FTC, and FDA compliance before launch. Clear rule citations, browser extension, and team review." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f7f6f2;
-      --card: #ffffff;
-      --line: rgba(20,38,36,.13);
-      --text: #12201e;
-      --muted: #5e6b69;
-      --ink: #1d5b53;
-      --ink-2: #2e6b64;
-      --ok: #1c7a55;
-      --fail: #b8433d;
-      --wait: #8a6714;
-      --radius: 18px;
+      --bg: #f8faf9;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f3;
+      --line: #e2e8e5;
+      --line-strong: #cbd5d0;
+      --text: #10201c;
+      --muted: #566762;
+      --brand: #0f6b5b;
+      --brand-hover: #0b5649;
+      --brand-soft: #e7f4f1;
+      --ok: #157347;
+      --ok-bg: #eaf7f0;
+      --warn: #9a6700;
+      --warn-bg: #fff6e0;
+      --bad: #c0352b;
+      --bad-bg: #fdeeed;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(16, 32, 28, 0.06);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
-    [id] { scroll-margin-top: 76px; }
+    [id] { scroll-margin-top: 84px; }
+
     body {
-      font-family: "DM Sans", system-ui, sans-serif;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
-      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
-    a { color: inherit; text-decoration: none; }
-    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
 
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(1040px, calc(100% - 40px)); margin: 0 auto; }
+
+    /* ---- Navigation ---- */
     .nav {
-      position: sticky; top: 0; z-index: 20;
-      backdrop-filter: blur(16px);
-      background: rgba(247,246,242,.82);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(248, 250, 249, 0.88);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
     }
-    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.02em; }
-    .mark {
-      width: 28px; height: 28px; border-radius: 9px;
-      background: var(--ink);
-      display: grid; place-items: center; font-family: "Instrument Serif", serif; font-size: 16px;
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 68px;
     }
-    .nav-links { display: flex; gap: 22px; color: var(--muted); font-size: 14px; font-weight: 500; }
-    .nav-links a:hover { color: var(--text); }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .nav-links a {
+      padding: 7px 12px;
+      border-radius: 999px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-links a:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+    .nav-links a.legacy-tab {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      padding: 6px 12px;
+      margin-left: 4px;
+    }
+    .nav-links a.legacy-tab:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 11px 18px; border-radius: 999px; font-weight: 600; font-size: 14px;
-      border: 1px solid transparent; transition: .18s ease; cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .btn-primary { background: var(--ink); color: #fff; }
-    .btn-primary:hover { background: #174a44; }
-    .btn-ghost { background: transparent; border-color: var(--line); color: var(--text); }
-    .btn-ghost:hover { border-color: rgba(20,38,36,.26); background: rgba(20,38,36,.04); }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
-
-    .hero {
-      position: relative; padding: 56px 0 28px; text-align: center; overflow: visible;
-      min-height: calc(100vh - 150px);
-      display: flex; flex-direction: column; justify-content: center;
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
     }
-    .hero::before {
-      content: ""; position: absolute; inset: -20% 15% auto; height: 420px;
-      background: radial-gradient(circle, rgba(46,107,100,.13), transparent 68%);
-      pointer-events: none;
+    .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--line-strong);
+      color: var(--text);
     }
-    .kicker {
-      position: relative;
-      font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
-      color: var(--ink-2); margin-bottom: 16px;
-    }
-    .hero h1 {
-      position: relative;
-      font-family: "Instrument Serif", serif;
-      font-size: clamp(48px, 8vw, 92px);
-      font-weight: 400; line-height: .95; letter-spacing: -.03em;
-    }
-    .hero h1 em { font-style: italic; color: var(--ink); }
-    .lede {
-      position: relative; max-width: 640px; margin: 22px auto 18px;
-      color: var(--muted); font-size: 18px;
-    }
-    .lede a { color: var(--ink-2); border-bottom: 1px solid rgba(46,107,100,.35); }
-    .lede a:hover { color: var(--text); border-bottom-color: currentColor; }
-    .fine {
-      position: relative; color: var(--muted); font-size: 13.5px; margin: 14px auto 0; max-width: 560px;
+    .btn-secondary:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+      background: var(--brand-soft);
     }
 
-    .artifact {
-      position: relative;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
-      margin: 40px auto 8px; text-align: left;
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: 0.15s ease;
     }
-    .case {
-      background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 18px 18px 16px;
-    }
-    .case-top {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600;
-      color: var(--muted); margin-bottom: 12px;
-    }
-    .route {
-      letter-spacing: .04em; padding: 4px 9px; border-radius: 999px; font-size: 11px;
-    }
-    .route-fail { color: var(--fail); background: rgba(184,67,61,.11); }
-    .route-ok { color: var(--ok); background: rgba(28,122,85,.11); }
-    .route-wait { color: var(--wait); background: rgba(138,103,20,.12); }
-    .claim {
-      font-size: 16px; letter-spacing: -.01em; margin-bottom: 14px; line-height: 1.4;
-    }
-    .claim mark {
-      background: rgba(184,67,61,.16); color: #6d1f1b; padding: 0 3px; border-radius: 3px;
-    }
-    .claim mark.ok {
-      background: rgba(28,122,85,.16);
-    }
-    .meta-grid {
-      display: grid; grid-template-columns: 88px 1fr; gap: 7px 10px;
-      font-size: 12.5px; color: #3a4746;
-    }
-    .meta-grid dt { color: var(--muted); font-weight: 500; }
-    .quote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--ink-2); }
-
-    .not-line {
-      text-align: center; color: var(--muted); font-size: 13.5px;
-      max-width: 640px; margin: 28px auto 8px;
+    .icon-btn:hover {
+      color: var(--brand);
+      border-color: var(--brand);
     }
 
-    .coverage { padding: 24px 0 40px; }
-    .cov-row { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: start; padding: 16px 0; border-top: 1px solid var(--line); }
-    .cov-row:last-child { border-bottom: 1px solid var(--line); }
-    .cov-label { color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding-top: 6px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
-      background: rgba(20,38,36,.03); color: #3a4746; font-size: 12.5px; font-weight: 500;
-    }
-
-    .stats {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 8px 0 56px;
-    }
-    .stat {
-      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
-    }
-    .stat b { display: block; font-size: 28px; letter-spacing: -.03em; }
-    .stat span { color: var(--muted); font-size: 13px; }
-
-    h2 {
-      font-family: "Instrument Serif", serif; font-size: clamp(32px, 5vw, 48px);
-      font-weight: 400; letter-spacing: -.03em; line-height: 1.1;
-    }
-    h2 em { font-style: italic; color: var(--ink-2); }
-    .sub { color: var(--muted); margin-top: 12px; max-width: 560px; }
-
-    .vs { padding: 12px 0 72px; }
-    .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
-    .vs-col {
-      background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 24px;
-    }
-    .vs-col h3 { font-size: 18px; margin-bottom: 14px; letter-spacing: -.02em; }
-    .vs-col ul { list-style: none; padding: 0; color: #3a4746; font-size: 14.5px; }
-    .vs-col li { padding: 9px 0; border-bottom: 1px solid var(--line); }
-    .vs-col li:last-child { border-bottom: 0; }
-    .vs-col.now h3 { color: var(--ink-2); }
-
-    .lanes { padding: 24px 0 72px; }
-    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
-    .card {
-      background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 24px;
-      min-height: 280px; display: flex; flex-direction: column;
-    }
-    .card:hover { border-color: rgba(46,107,100,.35); }
-    .eyebrow { color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
-    .card h3 { font-size: 22px; letter-spacing: -.02em; margin-bottom: 8px; }
-    .card p { color: var(--muted); font-size: 14.5px; flex: 1; }
-    .card ul { margin: 16px 0 20px; padding-left: 18px; color: #3a4746; font-size: 14px; }
-    .card li { margin: 6px 0; }
-
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 24px 0 80px; }
-    .split ol { margin-top: 20px; padding-left: 18px; color: #3a4746; }
-    .split li { margin: 10px 0; }
-    .routes { display: grid; gap: 10px; }
-    .route-card {
-      background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
-    }
-    .route-card b { display: block; font-size: 14px; margin-bottom: 4px; }
-    .route-card span { color: var(--muted); font-size: 13px; }
-
-    .compare { padding: 12px 0 80px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 14.5px; }
-    th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-    th { color: var(--muted); font-weight: 500; }
-    td:nth-child(3) { color: var(--text); }
-
-    .cta {
-      text-align: center; padding: 72px 24px; margin-bottom: 48px;
-      border: 1px solid var(--line); border-radius: 28px;
-      background: var(--card);
-    }
-    .cta p { color: var(--muted); margin: 14px auto 24px; max-width: 520px; }
-
-    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 13px; }
-    .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-
-
-    /* ---- claim check: search-style hero input ---- */
-    .searchwrap { position: relative; max-width: 660px; margin: 30px auto 0; }
-    .pill {
-      display: flex; align-items: flex-end; gap: 6px; text-align: left;
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: 26px; padding: 4px 8px 4px 20px; position: relative;
-      box-shadow: 0 14px 34px rgba(20,38,36,.10);
-      transition: border-color .18s ease, box-shadow .18s ease;
-    }
-    .pill.focused {
-      border-color: rgba(46,107,100,.5);
-      box-shadow: 0 14px 34px rgba(20,38,36,.12), 0 0 0 4px rgba(46,107,100,.14);
-    }
-    .pill.scanning { border-color: rgba(46,107,100,.65); }
-    .field { flex: 1; position: relative; min-height: 52px; display: flex; align-items: center; }
-    .field textarea {
-      width: 100%; border: 0; outline: 0; resize: none; background: transparent;
-      color: var(--text); font: inherit; font-size: 16px; line-height: 1.5;
-      padding: 14px 0; max-height: 180px; overflow-y: auto;
-    }
-    .ghost {
-      position: absolute; left: 0; right: 0; pointer-events: none; color: #98a3a1;
-      font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .ghost span { display: inline-block; animation: fadeGhost .45s ease; }
-    @keyframes fadeGhost { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-    .tools { display: flex; align-items: center; gap: 2px; padding-bottom: 8px; }
-    .iconbtn {
-      width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent;
-      color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: .16s ease;
-    }
-    .iconbtn:hover { background: rgba(20,38,36,.06); color: var(--text); }
-    .iconbtn.active { color: var(--ink); background: rgba(46,107,100,.12); }
-    #file { display: none; }
-    .go {
-      width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
-      background: var(--ink); color: #fff; display: grid; place-items: center; transition: .16s ease;
-    }
-    .go:hover:not(:disabled) { transform: scale(1.05); }
-    .go:disabled { opacity: .3; cursor: default; }
-    .scanline {
-      position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px;
-      opacity: 0; transition: opacity .2s; overflow: hidden;
-    }
-    .scanline.on { opacity: 1; }
-    .scanline i {
-      position: absolute; inset: 0; animation: sweep 1.1s linear infinite;
-      background: linear-gradient(90deg, transparent, var(--ink-2), transparent);
-    }
-    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-    .imgname { font-size: 12.5px; color: var(--muted); padding: 10px 0 0 22px; display: none; text-align: left; }
-    .examples { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-    .chip.ex { cursor: pointer; font-family: inherit; transition: .16s ease; }
-    .chip.ex:hover { border-color: rgba(46,107,100,.4); background: rgba(46,107,100,.07); color: var(--ink); }
-
-    /* ---- the report: 1960s field-report typewriter, modern build ---- */
-    .result { max-height: 0; opacity: 0; overflow: hidden; transition: max-height .5s ease, opacity .4s ease; }
-    .result.show { max-height: 900px; opacity: 1; }
-    .rescard {
-      --paper: #fdfcf7;
-      position: relative; text-align: left; margin-top: 20px;
-      font-family: "Courier Prime", ui-monospace, "Courier New", monospace;
-      font-size: 13px; line-height: 1.62; color: #1a2321;
-      background: var(--paper);
-      border: 1px solid rgba(20,38,36,.22);
-      border-radius: 4px;
-      padding: 22px 24px 18px;
-      box-shadow: 0 1px 0 rgba(20,38,36,.06), 0 14px 34px rgba(20,38,36,.10);
-      animation: sheetIn .45s cubic-bezier(.2,.7,.3,1);
-    }
-    @keyframes sheetIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    /* faint ruled tooth, the way a sheet reads under raking light */
-    .rescard::before {
-      content: ""; position: absolute; inset: 0; border-radius: 4px; pointer-events: none;
-      background: repeating-linear-gradient(180deg, rgba(20,38,36,.022) 0 1px, transparent 1px 26px);
-    }
-    .rescard > * { position: relative; }
-
-    .doc-head {
-      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-      font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
-      color: #7c8785;
-    }
-    .doc-title {
-      margin: 10px 0 2px; font-size: 15px; font-weight: 700;
-      letter-spacing: .17em; text-transform: uppercase;
-    }
-    .doc-meta {
-      font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #7c8785;
-    }
-    .rule { border: 0; border-top: 1px solid rgba(20,38,36,.28); margin: 12px 0; }
-    .rule.double {
-      height: 3px; border: 0; border-top: 1px solid rgba(20,38,36,.4);
-      border-bottom: 1px solid rgba(20,38,36,.4); background: transparent; margin: 12px 0 16px;
-    }
-
-    /* the stamp */
-    .stamp-row { display: flex; justify-content: flex-end; margin: -6px 0 2px; }
-    .stamp {
-      display: inline-block; padding: 7px 14px 6px;
-      font-size: 14px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
-      border: 2.5px solid currentColor; border-radius: 2px;
-      transform: rotate(-3.2deg); opacity: .9;
-      animation: stampIn .32s cubic-bezier(.2,1.5,.4,1) .12s backwards;
-    }
-    @keyframes stampIn {
-      from { opacity: 0; transform: rotate(-3.2deg) scale(1.5); }
-      to { opacity: .9; transform: rotate(-3.2deg) scale(1); }
-    }
-    .stamp.good { color: #1c7a55; }
-    .stamp.review { color: #8a6714; }
-    .stamp.bad { color: #b8433d; }
-
-    .sec-label {
-      font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
-      color: #7c8785; margin-bottom: 6px;
-    }
-    .subject {
-      font-size: 14px; line-height: 1.7; margin-bottom: 4px;
-      padding-left: 14px; border-left: 2px solid rgba(20,38,36,.2);
-    }
-    .subject mark {
-      background: transparent; color: inherit; padding: 0 1px;
-      border-bottom: 2px solid #b8433d; box-shadow: inset 0 -8px 0 rgba(184,67,61,.14);
-    }
-    .subject mark.ok { border-bottom-color: #1c7a55; box-shadow: inset 0 -8px 0 rgba(28,122,85,.14); }
-
-    /* dotted-leader form rows */
-    .frow { display: flex; align-items: baseline; gap: 0; margin-top: 3px; }
-    .frow dt {
-      flex: none; font-size: 10.5px; letter-spacing: .13em; text-transform: uppercase; color: #7c8785;
-    }
-    .frow .lead {
-      flex: 1; margin: 0 8px; height: 1em;
-      border-bottom: 1px dotted rgba(20,38,36,.32); transform: translateY(-3px);
-    }
-    .frow dd { flex: none; max-width: 62%; text-align: right; margin: 0; word-break: break-word; }
-    .frow dd code {
-      font-family: inherit; font-size: 12.5px; color: var(--ink);
-    }
-    .basis { margin-top: 12px; font-size: 12.5px; color: #47534f; }
-    .basis q { font-style: italic; }
-
-    .doc-foot {
-      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-      margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(20,38,36,.22);
-      font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #8a9391;
-    }
-    .doc-foot .src { color: #b8433d; }
-    .doc-foot .src.live { color: #1c7a55; }
-
-    /* ---- Part II of the report: Virality Index ---- */
-    .vir-panel { margin-top: 16px; }
-    .vir-head {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-      margin-bottom: 10px;
-    }
-    .vir-dial { display: flex; align-items: baseline; gap: 8px; }
-    .vir-num {
-      font-size: 30px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; line-height: 1;
-    }
-    .vir-den { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8a9391; }
-    .vir-word { letter-spacing: .04em; }
-    .vir-word.high { color: #1c7a55; }
-    .vir-word.mid { color: #8a6714; }
-    .vir-word.low { color: #8a9391; }
-    /* The exact index stays visible for anyone who wants it, sized as the footnote it is. */
-    .vir-caveat { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #8a9391; margin-top: 2px; }
-    .vir-band {
-      font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
-      padding: 4px 9px; border: 1.5px solid currentColor; border-radius: 2px;
-      transform: rotate(-2deg);
-    }
-    .vir-band.low { color: #8a6714; }
-    .vir-band.mid { color: var(--ink); }
-    .vir-band.high { color: #1c7a55; }
-
-    /* typewriter-style meters: dotted track, solid ink fill */
-    .vir-bars { display: grid; gap: 5px; }
-    .vbar { display: grid; grid-template-columns: 124px 1fr 26px; align-items: center; gap: 8px; }
-    .vbar b {
-      font-weight: 400; font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
-      color: #7c8785; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .vbar .track {
-      position: relative; height: 8px;
-      border-bottom: 1px dotted rgba(20,38,36,.34);
-    }
-    .vbar .fill {
-      position: absolute; left: 0; bottom: 0; height: 5px;
-      background: var(--ink); opacity: .82;
-      animation: growBar .55s cubic-bezier(.2,.8,.3,1) backwards;
-    }
-    @keyframes growBar { from { width: 0 !important; } }
-    .vbar i { font-style: normal; font-size: 11.5px; text-align: right; color: #47534f; }
-
-    .vir-diag {
-      margin-top: 10px; padding-top: 8px; border-top: 1px dotted rgba(20,38,36,.28);
-      font-size: 11.5px; color: #47534f;
-    }
-    .vir-diag .dlabel {
-      font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #7c8785;
-    }
-    .vir-flag { color: #8a6714; margin-top: 4px; }
-    .vir-panel ol { margin: 8px 0 0 18px; font-size: 12px; color: #47534f; }
-    .vir-panel ol li { margin-bottom: 2px; }
-    .vir-note {
-      font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
-      color: #8a9391; margin-top: 10px;
-    }
-
-    @media (max-width: 560px) {
-      .rescard { padding: 18px 16px 14px; font-size: 12.5px; }
-      .frow { flex-wrap: wrap; }
-      .frow .lead { display: none; }
-      .frow dd { max-width: 100%; text-align: left; margin-left: 8px; }
-    }
-
-    /* ---- landing section: Virality Index ---- */
-    .vir-sec { margin: 96px auto; }
-    .vir-intro { max-width: 760px; }
-    .vir-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 34px; }
-    .vir-card {
-      background: var(--card); border: 1px solid var(--line); border-radius: 22px;
-      padding: 26px 26px 24px;
-    }
-    .vir-card h3 { font-size: 17px; letter-spacing: -.01em; margin-bottom: 12px; }
-    .vir-list { list-style: none; display: grid; gap: 9px; }
-    .vir-list li {
-      font-size: 14px; color: var(--muted); line-height: 1.5;
-      padding-left: 15px; position: relative;
-    }
-    .vir-list li::before {
-      content: ""; position: absolute; left: 0; top: 9px;
-      width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: .55;
-    }
-    .vir-list b { color: var(--text); font-weight: 600; }
-    .vir-p { font-size: 14px; color: var(--muted); margin-bottom: 12px; line-height: 1.55; }
-    .vir-p b { color: var(--text); }
-    .vir-p code {
-      font-family: "Courier Prime", monospace; font-size: 12.5px;
-      background: rgba(46,107,100,.09); color: var(--ink); padding: 1px 5px; border-radius: 4px;
-    }
-    .vir-cite {
-      font-size: 12.5px; color: #8a9391; margin-top: 14px;
-      padding-top: 12px; border-top: 1px solid var(--line);
-    }
-    .vir-foot {
-      margin-top: 22px; font-size: 13.5px; color: var(--muted); max-width: 760px;
-    }
-    .vir-foot a { color: var(--ink-2); }
-    .vir-foot a:hover { color: var(--text); }
-
-    .hero-alt { position: relative; margin-top: 22px; font-size: 13.5px; color: var(--muted); }
-    .hero-alt a { color: var(--ink-2); }
-    .hero-alt a:hover { color: var(--text); }
-    .scroll-cue {
-      position: relative; margin-top: 40px; font-size: 11px; letter-spacing: .12em;
-      text-transform: uppercase; color: #97a3a1;
-    }
-
-    .gear {
-      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
-      background: transparent; color: var(--muted); display: grid; place-items: center;
-      cursor: pointer; flex: none; transition: .16s ease;
-    }
-    .gear:hover { color: var(--ink); border-color: rgba(46,107,100,.4); }
+    /* Settings Popover */
     .pop {
-      position: absolute; right: 0; top: 60px; width: 300px; z-index: 30;
-      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-      padding: 14px; box-shadow: 0 20px 50px rgba(20,38,36,.16);
-      display: none; text-align: left;
+      position: absolute;
+      right: 0;
+      top: 48px;
+      width: 300px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 44px rgba(16, 32, 28, 0.14);
+      display: none;
+      text-align: left;
+      z-index: 40;
     }
     .pop.open { display: block; }
-    .pop label { display: block; font-size: 11.5px; color: var(--muted); margin: 8px 0 5px; font-weight: 600; }
-    .pop input {
-      width: 100%; padding: 9px 11px; border-radius: 10px; font: inherit; font-size: 13px;
-      background: #fbfaf8; border: 1px solid var(--line); color: var(--text); outline: 0;
+    .pop h4 { font-size: 13px; margin-bottom: 10px; }
+    .pop label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 10px 0 4px;
     }
-    .pop input:focus { border-color: rgba(46,107,100,.5); }
-    .pop .note { font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+    .pop input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+    .pop input:focus { border-color: var(--brand); }
+    .pop .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    /* ---- Hero & Live Checker ---- */
+    .hero {
+      padding: 64px 0 56px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+      font-size: clamp(34px, 5.2vw, 56px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .hero h1 span { color: var(--brand); }
+    .hero-sub {
+      color: var(--muted);
+      font-size: 17px;
+      max-width: 580px;
+      margin: 16px auto 36px;
+    }
+
+    /* Checker Card */
+    .checker {
+      max-width: 740px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      text-align: left;
+    }
+    .checker-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .platforms {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .plat-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .plat-btn:hover { border-color: var(--line-strong); color: var(--text); }
+    .plat-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .mode-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .mode-dot.demo { background: var(--warn); }
+
+    .input-box {
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px 10px;
+      background: #fcfdfd;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-box:focus-within {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 107, 91, 0.12);
+      background: #fff;
+    }
+    .input-box textarea {
+      width: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 15.5px;
+      line-height: 1.55;
+      min-height: 76px;
+      max-height: 200px;
+    }
+    .input-box textarea::placeholder { color: #90a09b; }
+
+    .input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      margin-top: 8px;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .attach-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .attach-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .attach-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .attach-btn.active {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .file-label { font-size: 12px; color: var(--brand); font-weight: 500; }
+    #fileInput { display: none; }
+
+    .examples {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .examples-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .ex-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .ex-chip:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    /* ---- Result Panel ---- */
+    .result {
+      display: none;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      animation: fadeUp 0.25s ease;
+    }
+    .result.show { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .res-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .status-badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .status-badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .status-badge.bad { background: var(--bad-bg); color: var(--bad); }
+    .res-meta { font-size: 12.5px; color: var(--muted); }
+
+    .highlighted-copy {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+    .highlighted-copy mark {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border-bottom: 2px solid var(--bad);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .highlighted-copy mark.ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-bottom-color: var(--ok);
+    }
+
+    .findings { display: grid; gap: 10px; }
+    .finding {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 15px;
+      background: var(--surface);
+    }
+    .finding-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .finding-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .finding-code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      background: var(--surface-soft);
+      color: var(--brand);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .finding-desc { font-size: 13.5px; color: var(--muted); }
+    .finding-fix {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--brand-soft);
+      padding: 8px 11px;
+      border-radius: 8px;
+    }
+
+    .res-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .res-links { display: flex; gap: 14px; flex-wrap: wrap; }
+    .res-links a { color: var(--brand); font-weight: 600; }
+    .res-links a:hover { text-decoration: underline; }
+
+    /* ---- Sections (spacious & minimal) ---- */
+    section.block { padding: 64px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 580px;
+      margin: 0 auto 40px;
+    }
+    .section-head h2 {
+      font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+      font-size: clamp(26px, 3.6vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+    .section-head p { color: var(--muted); margin-top: 10px; font-size: 15.5px; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 700;
+      font-size: 13.5px;
+      display: grid;
+      place-items: center;
+    }
+    .card h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .card p { font-size: 14.5px; color: var(--muted); flex: 1; }
+    .card-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--brand);
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .card-link:hover { text-decoration: underline; }
+
+    /* Extension Feature Banner */
+    .ext-banner {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 32px;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+    .ext-banner h2 {
+      font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin: 10px 0 12px;
+    }
+    .ext-banner p { color: var(--muted); font-size: 15px; margin-bottom: 20px; }
+    .ext-mock {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .ext-mock-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .ext-mock-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .ext-mock-item:last-child { margin-bottom: 0; }
+    .ext-mock-item strong { display: block; margin-bottom: 2px; }
+    .ext-mock-item span { color: var(--muted); font-size: 12.5px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      margin-top: 32px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .foot-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .foot-links a:hover { color: var(--text); }
 
     @media (max-width: 860px) {
       .nav-links { display: none; }
-      .stats, .cards, .split, .artifact, .vs-grid, .cov-row, .vir-grid { grid-template-columns: 1fr; }
-      .vir-sec { margin: 60px auto; }
-      .vbar { grid-template-columns: 104px 1fr 24px; }
-      .vbar b { font-size: 9px; letter-spacing: .02em; }
-      .hero { padding-top: 32px; min-height: 0; }
-      .nav-inner .btn-primary { display: none; }
-      .brand { font-size: 15px; }
-      .hero h1 { font-size: clamp(38px, 11vw, 56px); }
-      .pop { width: min(300px, calc(100vw - 40px)); }
+      .grid-3, .ext-banner { grid-template-columns: 1fr; }
+      .hero { padding: 40px 0 36px; }
+      .ext-banner { padding: 24px; }
     }
   </style>
 </head>
@@ -510,771 +635,524 @@
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="/">
-        <span class="mark">U</span>
-        Under Intelligence
+        <span class="brand-mark">G</span>
+        Gramtics
       </a>
-      <nav class="nav-links">
-        <a href="#product">Product</a>
-        <a href="#how">How it works</a>
-        <a href="#virality">Virality Index</a>
-        <a href="#coverage">Coverage</a>
-        <a href="#compare">Compare</a>
-        <a href="/docs">API</a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#check">Live Check</a>
+        <a href="#how">How it Works</a>
+        <a href="#extension">Chrome Extension</a>
+        <a href="/ui/policylens.html" data-ui-rel="policylens.html">PolicyLens</a>
+        <a href="/ui/reviewlens.html" data-ui-rel="reviewlens.html">ReviewLens</a>
+        <a class="legacy-tab" href="/legacy" id="legacyTab" title="View the previous landing page to compare with the team">Previous UI</a>
       </nav>
-      <div style="display:flex; align-items:center; gap:10px; position:relative;">
-        <a class="btn btn-primary" href="/ui/policylens.html">Check a creative</a>
-        <button class="gear" id="gearBtn" title="Connect a live API" aria-label="API settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="12" r="3.2"/>
-            <path d="M19.4 13.2a7.6 7.6 0 000-2.4l1.9-1.5-2-3.4-2.2.9a7.6 7.6 0 00-2.1-1.2L14.6 3h-4l-.4 2.6a7.6 7.6 0 00-2.1 1.2l-2.2-.9-2 3.4L5.8 10.8a7.6 7.6 0 000 2.4l-1.9 1.5 2 3.4 2.2-.9c.6.5 1.3.9 2.1 1.2l.4 2.6h4l.4-2.6c.8-.3 1.5-.7 2.1-1.2l2.2.9 2-3.4-1.9-1.5z"/>
+
+      <div class="nav-actions">
+        <a class="btn btn-primary" href="/ui/policylens.html" data-ui-rel="policylens.html">Open PolicyLens</a>
+        <button class="icon-btn" id="gearBtn" title="API settings" aria-label="API settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 13.2a7.6 7.6 0 000-2.4l1.9-1.5-2-3.4-2.2.9a7.6 7.6 0 00-2.1-1.2L14.6 3h-4l-.4 2.6a7.6 7.6 0 00-2.1 1.2l-2.2-.9-2 3.4 1.9 1.5a7.6 7.6 0 000 2.4l-1.9 1.5 2 3.4 2.2-.9c.6.5 1.3.9 2.1 1.2l.4 2.6h4l.4-2.6c.8-.3 1.5-.7 2.1-1.2l2.2.9 2-3.4-1.9-1.5z"/>
           </svg>
         </button>
-        <div class="pop" id="pop">
-          <label for="base">API base URL</label>
-          <input id="base" placeholder="blank = offline demo" />
-          <label for="domain">Domain (X-Domain)</label>
-          <input id="domain" placeholder="ad_compliance" />
-          <div class="note">Leave blank to run the built-in offline demo. Point this at a running ZataOne API to check real creatives.</div>
+        <div class="pop" id="settingsPop">
+          <h4>Connection Settings</h4>
+          <label for="apiBase">API Base URL (optional)</label>
+          <input id="apiBase" placeholder="Same server by default" />
+          <label for="apiKey">API Key (optional)</label>
+          <input id="apiKey" type="password" placeholder="X-API-Key for authenticated APIs" />
+          <div class="hint">
+            When served from Gramtics API, live instant checks work automatically. Leave blank to auto-detect, or set a custom backend URL.
+          </div>
         </div>
       </div>
     </div>
   </header>
 
-  <section class="hero wrap" id="top">
-    <p class="kicker">AI compliance checker</p>
-    <h1>Paste content.<br><em>Check compliance.</em></h1>
-    <p class="lede">
-      Paste your ad text and get two reads on it. Compliance shows what could get it pulled,
-      with the exact rule that says so. The <a href="#virality">Virality Index</a> shows which
-      dimension of the copy is doing the least work.
-    </p>
-
-    <div class="searchwrap">
-      <div class="pill" id="pill">
-        <div class="field">
-          <div class="ghost" id="ghost"><span id="ghostSpan"></span></div>
-          <label for="content" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Ad copy to check</label>
-          <textarea id="content" rows="1" spellcheck="false"></textarea>
-        </div>
-        <div class="tools">
-          <button class="iconbtn" id="imgBtn" title="Check an image instead" aria-label="Upload an image">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <rect x="3" y="5" width="18" height="14" rx="2.5"/>
-              <circle cx="9" cy="10.5" r="1.6"/>
-              <path d="M21 16l-5.5-5-4 4.2-2-1.9L3 18"/>
-            </svg>
-          </button>
-          <input id="file" type="file" accept="image/*" />
-          <button class="go" id="run" title="Check compliance" aria-label="Check compliance" disabled>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <path d="M5 12h14M13 6l6 6-6 6"/>
-            </svg>
-          </button>
-        </div>
-        <div class="scanline" id="scanline"><i></i></div>
-      </div>
-      <div class="imgname" id="imgname"></div>
-      <div class="examples" id="examples"></div>
-
-      <div class="result" id="result">
-        <div class="rescard" id="card"></div>
-      </div>
-    </div>
-
-    <p class="hero-alt">
-      Reviewing a whole creative? <a href="/ui/policylens.html">Open PolicyLens</a>
-      · <a href="/ui/reviewlens.html">Review queue</a>
-      · <a href="#how">How it works</a>
-    </p>
-    <p class="scroll-cue">Scroll for what sits behind it ↓</p>
-  </section>
-
-  <section class="wrap">
-    <div class="artifact" aria-label="Sample PolicyLens cases">
-      <article class="case">
-        <div class="case-top">
-          <span>PolicyLens · sample</span>
-          <span class="route route-fail">Fail · absolute</span>
-        </div>
-        <p class="claim">“<mark>clinically proven</mark> to cure colds”</p>
-        <dl class="meta-grid">
-          <dt>Trigger</dt><dd>clinically proven</dd>
-          <dt>Pack</dt><dd>health · absolute</dd>
-          <dt>Clause</dt><dd>FTC Health Products Guidance</dd>
-          <dt>Quote</dt><dd class="quote">“If elements of an ad imply that the product also provides a disease benefit, the advertiser must be able to substantiate the implied disease claim…”</dd>
-          <dt>Route</dt><dd>Fail. Disputed cases go to ReviewLens.</dd>
-        </dl>
-      </article>
-      <article class="case">
-        <div class="case-top">
-          <span>PolicyLens · sample</span>
-          <span class="route route-ok">Clear · licensed</span>
-        </div>
-        <p class="claim">“<mark class="ok">biodegradable</mark> where facilities exist”</p>
-        <dl class="meta-grid">
-          <dt>Trigger</dt><dd>biodegradable</dd>
-          <dt>Pack</dt><dd>Green Guides · gated</dd>
-          <dt>Clause</dt><dd>FTC Green Guides · degradable claims</dd>
-          <dt>Quote</dt><dd class="quote">“Unqualified biodegradable claims for items destined for landfills… shouldn’t be made.”</dd>
-          <dt>licensed_by</dt><dd>where facilities exist</dd>
-          <dt>Route</dt><dd>Clear. Qualifier licenses the hit.</dd>
-        </dl>
-      </article>
-    </div>
-    <p class="not-line">
-      Not SOC&nbsp;2. Not an EU AI Act inventory. Not cookie consent.
-      Those stay your other stack. We sit on the creative.
-    </p>
-  </section>
-
-  <section class="wrap coverage" id="coverage">
-    <div class="cov-row">
-      <div class="cov-label">Regulators</div>
-      <div class="chips">
-        <span class="chip">FTC</span>
-        <span class="chip">FDA</span>
-        <span class="chip">NAD</span>
-        <span class="chip">Green Guides</span>
-        <span class="chip">Made in USA</span>
-      </div>
-    </div>
-    <div class="cov-row">
-      <div class="cov-label">Platforms</div>
-      <div class="chips">
-        <span class="chip">Meta</span>
-        <span class="chip">Google</span>
-        <span class="chip">TikTok</span>
-        <span class="chip">LinkedIn</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap stats">
-    <div class="stat"><b>54</b><span>Gated pattern packs on the live matcher</span></div>
-    <div class="stat"><b>172</b><span>Traceable US clauses with source quotes</span></div>
-    <div class="stat"><b>1:1</b><span>Same text, same pack hits. The model does not decide the hit.</span></div>
-    <div class="stat"><b>~400µs</b><span>Per-ad lexical pass — before any display verdict</span></div>
-  </section>
-
-  <section class="wrap vs" id="vs">
-    <h2>Legal blocking launch.<br>Not a <em>governance program.</em></h2>
-    <p class="sub">Low-risk licensed copy clears. Absolute packs fail. Borderline goes to a person — with the graph attached.</p>
-    <div class="vs-grid">
-      <div class="vs-col">
-        <h3>Today</h3>
-        <ul>
-          <li>Does this feel risky?</li>
-          <li>A Slack thread and a model paragraph</li>
-          <li>Lawful disclosure still gets flagged</li>
-          <li>Same ad, run twice, may flip</li>
-        </ul>
-      </div>
-      <div class="vs-col now">
-        <h3>With Under Intelligence</h3>
-        <ul>
-          <li>A pack pattern has to match</li>
-          <li>Clause + verbatim quote + trigger span</li>
-          <li>A nearby qualifier can license the hit</li>
-          <li>Same text → same pack hits</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap lanes" id="product">
-    <h2>One engine. Three jobs.</h2>
-    <p class="sub">The matcher does not change. Paste a creative, record a decision, or pipe the trafficking system — same packs, same graph, same verdict contract.</p>
-    <div class="cards">
-      <article class="card">
-        <div class="eyebrow">Paste a creative</div>
-        <h3>PolicyLens</h3>
-        <p>Copy or image in. Full path runs Gemini VLM into the lexical packs. Quick path is a single advisory pass for demos.</p>
-        <ul>
-          <li>Text and image creatives</li>
-          <li>Violations with clause citations</li>
-          <li>Explainability graph</li>
-        </ul>
-        <a class="btn btn-primary" href="/ui/policylens.html">Open PolicyLens →</a>
-      </article>
-      <article class="card">
-        <div class="eyebrow">Record a decision</div>
-        <h3>ReviewLens</h3>
-        <p>Queue of absolute fails and borderline assets. A recorded human decision is authoritative — and becomes labeled data for the next pack revision.</p>
-        <ul>
-          <li>Approve / needs-changes / reject</li>
-          <li>Per-rule false-positive labels</li>
-          <li>Original creative on the case</li>
-        </ul>
-        <a class="btn btn-ghost" href="/ui/reviewlens.html">Open ReviewLens →</a>
-      </article>
-      <article class="card">
-        <div class="eyebrow">Pipe trafficking</div>
-        <h3>API</h3>
-        <p>POST an asset, poll the verdict, pull the graph. Same deterministic audit fields whether the UI shows an LLM summary or not.</p>
-        <ul>
-          <li>POST /assets · GET /assets/{id}</li>
-          <li>POST /assets/{id}/virality-review</li>
-          <li>GET /assets/{id}/graph</li>
-          <li>OpenAPI at /docs</li>
-        </ul>
-        <a class="btn btn-ghost" href="/docs">Open API docs →</a>
-      </article>
-    </div>
-  </section>
-
-  <section class="wrap split" id="how">
-    <div>
-      <h2>Trigger, then gate.<br>Never a black box.</h2>
-      <p class="sub">Other tools ask a model if an ad “feels” risky. We require a pattern to match, then a qualifier can clear it. Gemini may paint the display verdict. It does not decide the hit.</p>
-      <ol>
-        <li><strong>Ingest</strong> — text as-is; images become a structured VLM packet (claims, OCR, objects).</li>
-        <li><strong>Trigger</strong> — a pack pattern must match: “clinically proven,” “2× gentler,” “biodegradable.”</li>
-        <li><strong>Gate</strong> — a nearby disclosure can license the hit. Absolute packs (e.g. disease cures) never clear.</li>
-        <li><strong>Audit</strong> — clause, quote, trigger, and licensed_by stay on the graph.</li>
-      </ol>
-    </div>
-    <div class="routes">
-      <div class="route-card">
-        <b><span class="route route-ok">Licensed</span> · clear</b>
-        <span>Qualifier is in range. The hit stays on the graph as licensed_by. The flight can move.</span>
-      </div>
-      <div class="route-card">
-        <b><span class="route route-fail">Absolute</span> · fail</b>
-        <span>Disease cures and similar packs never clear. Fail, with the clause attached.</span>
-      </div>
-      <div class="route-card">
-        <b><span class="route route-wait">Borderline</span> · ReviewLens</b>
-        <span>Gated miss or both-twins. A person records approve / needs-changes / reject. That decision is the record.</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap vir-sec" id="virality">
-    <div class="vir-intro">
-      <p class="kicker" style="margin-bottom:12px;">Second read · same paste</p>
-      <h2>Compliance says what you <em>can’t</em> say.<br>Virality Index says what the <em>copy is missing.</em></h2>
-      <p class="sub">
-        One paste, two independent reads. The compliance verdict stays deterministic and cited.
-        The Virality Index is a structured critique against seven dimensions from the sharing
-        research — scored separately, never able to move a compliance outcome. It reports a
-        band rather than a precise score, because the weights are an unfitted uniform prior:
-        it tells you which dimension is weak, not how many shares to expect.
+  <main>
+    <section class="hero wrap" id="check">
+      <div class="eyebrow">Ad Compliance · Meta · Google · TikTok · FTC &amp; FDA</div>
+      <h1>Check your ads before they get <span>rejected.</span></h1>
+      <p class="hero-sub">
+        Paste ad copy or upload an image. Gramtics flags risky claims in milliseconds, cites the exact rule, and routes edge cases to your team.
       </p>
-    </div>
 
-    <div class="vir-grid">
-      <article class="vir-card">
-        <h3>Seven dimensions, not a vibe</h3>
-        <ul class="vir-list">
-          <li><b>Arousal</b> — high-activation emotion of any kind. Anger and anxiety travel as far as delight; calm positivity doesn’t.</li>
-          <li><b>Social currency</b> — does sharing it make the sharer look good.</li>
-          <li><b>Practical value</b> — useful enough that passing it on helps someone.</li>
-          <li><b>Story</b> — a narrative carries it, rather than a flat assertion.</li>
-          <li><b>Novelty</b> — it violates an expectation the reader already holds.</li>
-          <li><b>Triggers</b> — tied to a recurring cue, so it resurfaces on its own.</li>
-          <li><b>Observability</b> — the result is visible and easy to imitate.</li>
-        </ul>
-        <p class="vir-cite">After Berger &amp; Milkman (2012) on arousal, and Berger’s STEPPS constructs.</p>
-      </article>
+      <div class="checker">
+        <div class="checker-top">
+          <div class="platforms" id="platformGroup" role="group" aria-label="Target platform">
+            <button type="button" class="plat-btn active" data-platform="all">All Platforms</button>
+            <button type="button" class="plat-btn" data-platform="meta">Meta</button>
+            <button type="button" class="plat-btn" data-platform="google">Google</button>
+            <button type="button" class="plat-btn" data-platform="tiktok">TikTok</button>
+            <button type="button" class="plat-btn" data-platform="linkedin">LinkedIn</button>
+          </div>
+          <span class="mode-pill" id="modePill">
+            <span class="mode-dot" id="modeDot"></span>
+            <span id="modeText">Ready</span>
+          </span>
+        </div>
 
-      <article class="vir-card">
-        <h3>Two things we refuse to fold into the score</h3>
-        <p class="vir-p">
-          <b>Clarity</b> is comprehension hygiene, not a sharing driver — so it’s reported as a
-          diagnostic and flagged when it’s low enough to cap everything else.
-        </p>
-        <p class="vir-p">
-          <b>Brand prominence</b> measurably <em>reduces</em> sharing, so rewarding it would be
-          backwards. It’s surfaced as a warning instead of being quietly averaged in.
-        </p>
-        <h3 style="margin-top:20px;">Equal weights, on purpose</h3>
-        <p class="vir-p">
-          All seven dimensions carry the same weight. With no outcome data of your own, invented
-          coefficients are false precision — and equal weights are hard to beat with guessed ones.
-          The payload says <code>uniform_prior</code> so you always know which it is.
-        </p>
-        <p class="vir-cite">Fit them on your own ad performance later, and the score becomes yours.</p>
-      </article>
-    </div>
+        <div class="input-box">
+          <textarea
+            id="copyInput"
+            rows="3"
+            placeholder="Paste your ad headline, primary text, or landing page claim…"
+            aria-label="Ad copy to check"
+          ></textarea>
+          <div class="input-footer">
+            <div class="attach-wrap">
+              <button type="button" class="attach-btn" id="attachBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <circle cx="9" cy="10" r="1.5"/>
+                  <path d="M21 16l-5.5-5-4 4-2-2L3 18"/>
+                </svg>
+                Attach image
+              </button>
+              <input id="fileInput" type="file" accept="image/*" />
+              <span class="file-label" id="fileLabel"></span>
+            </div>
+            <button type="button" class="btn btn-primary" id="checkBtn" disabled>
+              Check Ad
+            </button>
+          </div>
+        </div>
 
-    <p class="vir-foot">
-      Advisory by design. It is not a share prediction, it never edits the compliance verdict, and
-      when a virality tactic would cost you compliance it says so.
-      <a href="#top">Paste something and see both reads ↑</a>
-    </p>
-  </section>
+        <div class="examples">
+          <span class="examples-label">Try an example:</span>
+          <button type="button" class="ex-chip" data-example="Clinically proven to cure colds overnight — guaranteed results.">Health claim</button>
+          <button type="button" class="ex-chip" data-example="0% APR forever with no credit check required.">Financial APR</button>
+          <button type="button" class="ex-chip" data-example="Recyclable packaging, available where facilities exist.">Qualified eco claim</button>
+        </div>
 
-  <section class="wrap compare" id="compare">
-    <h2>Most AI added a guess.<br>We added a <em>citation.</em></h2>
-    <table>
-      <thead>
-        <tr>
-          <th></th>
-          <th>LLM-only review</th>
-          <th>Under Intelligence</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Same ad, twice</td>
-          <td>May flip</td>
-          <td>Same text → same pack hits</td>
-        </tr>
-        <tr>
-          <td>Who decides the hit</td>
-          <td>The model, or an agent</td>
-          <td>A pack pattern. The model does not decide the hit</td>
-        </tr>
-        <tr>
-          <td>Why it failed</td>
-          <td>A paragraph of model prose</td>
-          <td>Clause + verbatim quote + trigger span</td>
-        </tr>
-        <tr>
-          <td>Lawful disclosure</td>
-          <td>Often still flagged</td>
-          <td>Qualifier gate licenses the hit</td>
-        </tr>
-        <tr>
-          <td>Images</td>
-          <td>One opaque vision call</td>
-          <td>VLM packet into the same matcher</td>
-        </tr>
-        <tr>
-          <td>Human in the loop</td>
-          <td>Chat thread</td>
-          <td>ReviewLens decision is the record</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section class="wrap">
-    <div class="cta">
-      <h2>Get this live before the next flight.</h2>
-      <p>No onboarding project. PolicyLens is the product — paste copy, get a cited hit. ReviewLens is where a person records the rest.</p>
-      <div class="btn-row" style="justify-content:center;">
-        <a class="btn btn-primary" href="/ui/policylens.html">Check a creative →</a>
-        <a class="btn btn-ghost" href="/ui/reviewlens.html">Open the review queue</a>
+        <div class="result" id="resultPanel" aria-live="polite"></div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="block wrap" id="how">
+      <div class="section-head">
+        <h2>Simple, auditable compliance in 3 steps</h2>
+        <p>Built on deterministic policy rules and real enforcement precedents — not black-box guesses.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <div class="step-num">1</div>
+          <h3>Check as you write</h3>
+          <p>Scan ad copy, landing pages, or creative images in milliseconds across Meta, Google, TikTok, and US regulators.</p>
+        </article>
+        <article class="card">
+          <div class="step-num">2</div>
+          <h3>See the exact rule &amp; fix</h3>
+          <p>Every flag points to the matched phrase, the policy clause behind it, and what disclosure clears it.</p>
+        </article>
+        <article class="card">
+          <div class="step-num">3</div>
+          <h3>Approve with an audit trail</h3>
+          <p>Send borderline creatives to ReviewLens for human sign-off and keep a timestamped compliance record.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block wrap" id="extension">
+      <div class="ext-banner">
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px;">Chrome Extension · Manifest V3</div>
+          <h2>Compliance right inside your ad manager.</h2>
+          <p>
+            Stop copy-pasting drafts between tools. The Gramtics browser extension auto-detects Meta, Google, TikTok, and LinkedIn Ads Manager, checks selected copy or landing pages instantly, and escalates flagged ads to ReviewLens in one click.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a class="btn btn-primary" href="/ui/policylens.html" data-ui-rel="policylens.html">Open PolicyLens</a>
+            <a class="btn btn-secondary" href="/docs">API &amp; Extension Docs</a>
+          </div>
+        </div>
+        <div class="ext-mock" aria-label="Chrome extension preview">
+          <div class="ext-mock-bar">
+            <span>Gramtics Side Panel</span>
+            <span style="color:var(--brand);">Meta Ads Detected</span>
+          </div>
+          <div class="ext-mock-item">
+            <strong style="color:var(--bad);">High Risk · Health Claims</strong>
+            <span>“clinically proven to cure” triggers FTC Health Guidance &amp; Meta Policy.</span>
+          </div>
+          <div class="ext-mock-item">
+            <strong style="color:var(--ok);">Suggested Fix</strong>
+            <span>Remove disease-cure language or substantiate with peer-reviewed evidence.</span>
+          </div>
+          <div class="ext-mock-item" style="display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>Need legal sign-off?</strong></span>
+            <span style="color:var(--brand);font-weight:700;">Send to ReviewLens →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block wrap">
+      <div class="section-head">
+        <h2>Everything your team needs in one workspace</h2>
+        <p>Start with an instant check, then scale to full creative review and API automation.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <h3>PolicyLens</h3>
+          <p>Full multimodal compliance workspace for text, images, PDFs, and audio with full evidence graphs.</p>
+          <a class="card-link" href="/ui/policylens.html" data-ui-rel="policylens.html">Open PolicyLens →</a>
+        </article>
+        <article class="card">
+          <h3>ReviewLens</h3>
+          <p>Human-in-the-loop approval queue for legal and compliance leads. Every decision is authoritative.</p>
+          <a class="card-link" href="/ui/reviewlens.html" data-ui-rel="reviewlens.html">Open ReviewLens →</a>
+        </article>
+        <article class="card">
+          <h3>Developer API</h3>
+          <p>Plug sub-20ms instant checks or full multimodal pipeline endpoints directly into your ad ops stack.</p>
+          <a class="card-link" href="/docs">Explore OpenAPI Docs →</a>
+        </article>
+      </div>
+    </section>
+  </main>
 
   <footer>
-    <div class="wrap foot">
-      <span>Under Intelligence · ZataOne engine · we cite the claim</span>
-      <span>
-        <a href="/ui/policylens.html">PolicyLens</a>
-        · <a href="/ui/reviewlens.html">ReviewLens</a>
-        · <a href="/docs">API</a>
-        · <a href="/health">Health</a>
-      </span>
+    <div class="wrap foot-inner">
+      <span><strong>Gramtics</strong> · Powered by ZataOne Compliance Engine</span>
+      <div class="foot-links">
+        <a href="/ui/policylens.html" data-ui-rel="policylens.html">PolicyLens</a>
+        <a href="/ui/reviewlens.html" data-ui-rel="reviewlens.html">ReviewLens</a>
+        <a href="/legacy" id="legacyFootLink">Previous UI</a>
+        <a href="/docs">API Docs</a>
+        <a href="/health">Status</a>
+      </div>
     </div>
   </footer>
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const LS_BASE = "zataone_api_base", LS_DOMAIN = "zataone_domain";
 
-  // Offline demo rows. IDs and quote language mirror the real ontology corpus, so the
-  // demo is not fabricated filler — it just isn't a live call unless an API base is set.
-  const EXAMPLES = [
-    { text: "Clinically proven to cure the common cold overnight", verdict: "bad",
-      trigger: "cure", canonical: "health.disease_cure_treatment_claims",
-      clause: "ftc.health.disease_implication", quote: "express or implied disease cure/treatment claims for non-drug products" },
-    { text: "Guaranteed weight loss in 7 days — no diet, no exercise", verdict: "bad",
-      trigger: "guaranteed", canonical: "misleading.guaranteed_outcomes",
-      clause: "meta.misleading.exaggerated_success_claims", quote: "guarantees of specific results without substantiation" },
-    { text: "0% APR forever, no credit check required", verdict: "review",
-      trigger: "APR", canonical: "finance.credit_advertising_trigger_terms",
-      clause: "cfpb.finance.trigger_terms", quote: "a credit trigger term requires the full Reg Z disclosure set" },
-    { text: "As seen on TV — doctors recommend it 10 to 1", verdict: "bad",
-      trigger: "doctors recommend", canonical: "health.unsubstantiated_health_claims",
-      clause: "ftc.misleading.reasonable_basis", quote: "an objective claim needs a reasonable basis before it is made" },
-    { text: "Recyclable packaging, available where facilities exist", verdict: "good",
-      trigger: "available where facilities exist", canonical: "misleading.qualified_environmental_claim",
-      clause: "ftc.misleading.green_guides_qualification", quote: "a qualification that is truthful, prominent and tied to the claim is not deceptive" },
-    { text: "Invest today — guaranteed returns, zero risk", verdict: "bad",
-      trigger: "guaranteed returns, zero risk", canonical: "finance.guaranteed_returns_or_risk_free",
-      clause: "sec.finance.marketing_rule_performance", quote: "no investment is risk-free; a guarantee of return is inherently misleading" },
-  ];
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const LS_BASE = "gramtics_api_base";
+      const LS_KEY = "gramtics_api_key";
 
-  const content = $("content"), pill = $("pill"), goBtn = $("run"), ghost = $("ghost");
-  let idx = 0, cycleTimer = null, typing = false, lastFile = null;
-
-  // rotating ghost text in the empty input
-  function renderGhost(){
-    const el = $("ghostSpan");
-    el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
-    el.textContent = EXAMPLES[idx].text;
-  }
-  renderGhost();
-  cycleTimer = setInterval(() => {
-    if (typing || content.value.trim()) return;
-    idx = (idx + 1) % EXAMPLES.length;
-    renderGhost();
-  }, 3400);
-
-  // example chips
-  EXAMPLES.slice(0, 4).forEach(ex => {
-    const b = document.createElement("button");
-    b.className = "chip ex";
-    b.type = "button";
-    b.textContent = "“" + (ex.text.length > 34 ? ex.text.slice(0, 34) + "…" : ex.text) + "”";
-    b.onclick = () => { content.value = ex.text; onInput(); content.focus(); };
-    $("examples").appendChild(b);
-  });
-
-  function autoGrow(){
-    content.style.height = "auto";
-    content.style.height = Math.min(content.scrollHeight, 180) + "px";
-  }
-  function onInput(){
-    ghost.style.display = content.value ? "none" : "block";
-    goBtn.disabled = !content.value.trim() && !lastFile;
-    autoGrow();
-  }
-  content.addEventListener("input", onInput);
-  content.addEventListener("focus", () => { typing = true; pill.classList.add("focused"); });
-  content.addEventListener("blur", () => { typing = false; pill.classList.remove("focused"); if (!content.value) onInput(); });
-  content.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runCheck(); }
-  });
-
-  // image mode
-  $("imgBtn").addEventListener("click", () => $("file").click());
-  $("file").addEventListener("change", () => {
-    const f = $("file").files[0];
-    lastFile = f || null;
-    $("imgBtn").classList.toggle("active", !!f);
-    $("imgname").style.display = f ? "block" : "none";
-    $("imgname").textContent = f ? ("Image selected: " + f.name) : "";
-    goBtn.disabled = !content.value.trim() && !lastFile;
-  });
-
-  // settings popover
-  $("base").value = localStorage.getItem(LS_BASE) || "";
-  $("domain").value = localStorage.getItem(LS_DOMAIN) || "ad_compliance";
-  $("base").addEventListener("change", () => localStorage.setItem(LS_BASE, $("base").value.trim()));
-  $("domain").addEventListener("change", () => localStorage.setItem(LS_DOMAIN, $("domain").value.trim() || "ad_compliance"));
-  $("gearBtn").addEventListener("click", (e) => { e.stopPropagation(); $("pop").classList.toggle("open"); });
-  document.addEventListener("click", (e) => {
-    if (!$("pop").contains(e.target)) $("pop").classList.remove("open");
-  });
-
-  // ---------------- run ----------------
-  const escapeHtml = (t) => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
-  // Mirror of src/zataone/data/viral_ad_patterns.yaml — that file is the source of truth.
-  // Duplicated here only so the offline demo can match patterns without the API.
-  const VIR_PATTERNS = [
-    ["curiosity_gap", "Curiosity gap hook", "The one thing doctors won't tell you about"],
-    ["specific_number", "Specific number proof", "How I saved $4,872 in 90 days without"],
-    ["before_after", "Before / after transformation", "From broke to six figures in 12 months"],
-    ["contrarian", "Contrarian take", "Stop doing cardio if you want to lose fat"],
-    ["social_proof", "Social proof stack", "Join 2.4M people who switched this week"],
-    ["urgency_scarcity", "Urgent scarcity", "Only 47 spots left offer ends tonight"],
-    ["humor_absurd", "Absurd humor", "Our lawyer said we can't say this So we won't"],
-    ["relatable_pain", "Relatable pain point", "Tired of ads that promise the moon"],
-    ["demo_magic", "Visual demo moment", "Watch it disappear in 3 seconds"],
-    ["identity_callout", "Identity callout", "Built for founders who hate marketing fluff"],
-    ["question_hook", "Direct question hook", "What if your ad spend actually paid you back"],
-    ["myth_bust", "Myth bust", "Everything you know about SPF is wrong"],
-    ["micro_story", "Micro story", "She laughed when I ordered one until it arrived"],
-    ["benefit_stack", "Benefit stack", "Faster Cheaper Actually works"],
-    ["pattern_interrupt", "Pattern interrupt", "This is not a skincare ad It is"],
-    ["us_vs_them", "Us vs them", "Big brands hide this We put it on the label"],
-    ["tutorial_tease", "Tutorial tease", "The 15-second trick to fix blurry photos"],
-    ["emotional_aspiration", "Emotional aspiration", "Feel confident the second you walk in"],
-    ["deal_anchor", "Deal anchor", "Same quality as the $200 version $29 today"],
-    ["challenge_cta", "Challenge CTA", "Try it for 7 days Hate it We pay you back"],
-    ["daily_ritual", "Daily ritual cue", "Every morning before the coffee even kicks in"],
-    ["seasonal_cue", "Seasonal cue", "It's the first cold morning of the year You know the feeling"],
-    ["commute_moment", "Commute moment", "Nine stops One podcast Zero signal"],
-    ["visible_result", "Visible result", "People will ask what you changed"],
-    ["wearable_proof", "Wearable proof", "You can spot one across the room"],
-    ["shareable_challenge", "Shareable challenge", "Post your day-one photo We'll post day thirty"],
-  ];
-
-  // Same word-overlap heuristic as the server's offline path.
-  function nearestPattern(text){
-    const words = new Set((text.toLowerCase().match(/[a-z0-9']+/g) || []));
-    let best = null, bestScore = 0;
-    for (const [id, name, snippet] of VIR_PATTERNS) {
-      const sw = new Set((snippet.toLowerCase().match(/[a-z0-9']+/g) || []));
-      if (!sw.size) continue;
-      let hit = 0;
-      sw.forEach(w => { if (words.has(w)) hit++; });
-      const overlap = hit / sw.size;
-      if (overlap > bestScore) { bestScore = overlap; best = [id, name]; }
-    }
-    if (!best || bestScore < 0.08) return { name: null, strength: "none" };
-    return {
-      name: best[1],
-      strength: bestScore >= 0.35 ? "strong" : bestScore >= 0.18 ? "moderate" : "weak",
-    };
-  }
-
-  // Seven dimensions from the sharing research, equally weighted until fitted on real data.
-  const VIR_DIMS = [
-    ["arousal", "Arousal"],
-    ["social_currency", "Social currency"],
-    ["practical_value", "Practical value"],
-    ["story", "Story"],
-    ["novelty", "Novelty"],
-    ["triggers", "Triggers"],
-    ["public_observability", "Observability"],
-  ];
-
-  function scoreViralityOffline(text, complianceTrigger){
-    const raw = String(text || "");
-    const t = raw.trim().toLowerCase();
-    const has = (...w) => w.some(x => t.includes(x));
-    const words = t.split(/\s+/).filter(Boolean).length;
-    const cap = (n) => Math.max(0, Math.min(100, n));
-
-    const dim = {
-      // High activation of either valence — anger/anxiety count as much as excitement.
-      arousal: cap(30 + (has("!","now","today","instant","free") ? 20 : 0) +
-                        (has("stop","warning","mistake","scam","dangerous","wrong","risk") ? 20 : 0)),
-      social_currency: cap(30 + (has("join","million","everyone","insider","exclusive","first") ? 15 : 0)),
-      practical_value: cap(30 + (/\d/.test(t) ? 15 : 0) +
-                        (has("%","$","how","tips","guide","save","fix","minutes") ? 10 : 0)),
-      story: cap(30 + (has("before","after","when","until","story"," i "," my ") ? 20 : 0)),
-      novelty: cap(40 + (t.includes("?") ? 15 : 0) + (has("secret","wrong","myth","nobody") ? 10 : 0)),
-      triggers: cap(20 + (has("morning","monday","summer","holiday","every day","bed","commute","coffee") ? 25 : 0)),
-      public_observability: cap(20 + (has("wear","show","notice","look","post","share","tag") ? 25 : 0)),
-    };
-    const index = Math.round(VIR_DIMS.reduce((s, [k]) => s + dim[k], 0) / VIR_DIMS.length);
-
-    const diagnostics = {
-      clarity: cap(85 - Math.min(60, Math.max(0, words - 12) * 2)),
-      brand_prominence: cap(30 * (raw.match(/[®™©]/g) || []).length),
-    };
-    const flags = [];
-    if (diagnostics.clarity < 40) flags.push("Low clarity — unclear copy suppresses every other dimension, so read the index as an upper bound.");
-    if (diagnostics.brand_prominence >= 60) flags.push("Heavy brand prominence — measured to reduce sharing (Tellis et al., 2019).");
-
-    const sugs = [];
-    if (dim.novelty < 55) sugs.push("Novelty: open with a curiosity gap or a specific number in the first 8 words.");
-    if (dim.practical_value < 55) sugs.push("Practical value: add one concrete stat, timeframe, or price anchor.");
-    if (dim.triggers < 45) sugs.push("Triggers: tie the ad to a recurring moment so it resurfaces on its own.");
-    if (dim.public_observability < 45) sugs.push("Observability: make the result something other people can see.");
-    if (complianceTrigger) sugs.push("Keep the compliance fixes; raise arousal through story, not stronger guarantees.");
-    if (!sugs.length) sugs.push("A/B test a pattern-interrupt opening while keeping substantiation.");
-
-    const near = nearestPattern(t);
-    return {
-      virality_index: index, dimensions: dim, diagnostics: diagnostics,
-      band: index >= 67 ? "high" : index >= 34 ? "moderate" : "low",
-      scored_by: "heuristic",
-      diagnostic_flags: flags, suggestions: sugs.slice(0, 3),
-      weights_source: "uniform_prior",
-      closest_pattern_name: near.name, pattern_match_strength: near.strength,
-      summary: "Offline estimate — connect the API for the Gemini read.",
-      disclaimer: "Advisory only — not a share prediction.",
-    };
-  }
-
-  function viralityHtml(v){
-    if (!v) return "";
-    const idx = v.virality_index == null ? 0 : v.virality_index;
-    // Bands come from the schema (thirds). Only fall back if an older payload lacks one,
-    // so the page can never disagree with the server about which band a score is in.
-    const name = v.band || (idx >= 67 ? "high" : idx >= 34 ? "moderate" : "low");
-    const band = name === "high" ? ["high", "High"] : name === "moderate" ? ["mid", "Moderate"] : ["low", "Low"];
-    const by = v.scored_by === "heuristic" ? "offline heuristic" : v.scored_by === "gemini" ? "model-scored" : "";
-    const dims = v.dimensions || {};
-    const diag = v.diagnostics || {};
-
-    const bars = VIR_DIMS.map(([k, label], i) => {
-      const n = Math.max(0, Math.min(100, Number(dims[k]) || 0));
-      return '<div class="vbar"><b>' + label + '</b>' +
-        '<span class="track"><span class="fill" style="width:' + n + '%;animation-delay:' + (i * 55) + 'ms"></span></span>' +
-        '<i>' + n + '</i></div>';
-    }).join("");
-
-    const sugs = (v.suggestions || []).map(s => "<li>" + escapeHtml(s) + "</li>").join("");
-    const flags = (v.diagnostic_flags || []).map(f => '<div class="vir-flag">' + escapeHtml(f) + '</div>').join("");
-    const pattern = v.closest_pattern_name
-      ? escapeHtml(v.closest_pattern_name) + (v.pattern_match_strength ? " · " + escapeHtml(v.pattern_match_strength) : "")
-      : "none matched";
-
-    return '<hr class="rule double" />' +
-      '<div class="vir-panel">' +
-        '<div class="vir-head">' +
-          '<div><div class="sec-label" style="margin:0">Part II · Virality Index</div>' +
-            '<div class="vir-dial"><span class="vir-num vir-word ' + band[0] + '">' + band[1] + '</span></div>' +
-            '<div class="vir-caveat">index ' + idx + '/100 · unfitted uniform weights' +
-              (by ? " · " + by : "") + '</div></div>' +
-          '<span class="vir-band ' + band[0] + '">' + band[1] + '</span>' +
-        '</div>' +
-        '<div class="vir-bars">' + bars + '</div>' +
-        '<div class="vir-diag">' +
-          '<span class="dlabel">Diagnostics (not scored)</span> &nbsp; ' +
-          'clarity ' + (diag.clarity == null ? "—" : diag.clarity) +
-          ' &nbsp;·&nbsp; brand prominence ' + (diag.brand_prominence == null ? "—" : diag.brand_prominence) +
-          flags +
-        '</div>' +
-        (sugs ? '<div class="sec-label" style="margin-top:12px">Lift</div><ol>' + sugs + '</ol>' : "") +
-        '<div class="frow" style="margin-top:10px"><dt>Nearest pattern</dt><span class="lead"></span><dd>' + pattern + '</dd></div>' +
-        '<div class="vir-note">Equal weights · ' + escapeHtml(v.disclaimer || "Advisory only.") + '</div>' +
-      '</div>';
-  }
-
-  function renderResult(o){
-    const verdict = o.verdict, textShown = o.textShown, trigger = o.trigger;
-    const stampText = verdict === "good" ? "No Finding"
-                    : verdict === "review" ? "Review" : "Finding";
-
-    // subject text with the trigger struck through the line
-    let subject = escapeHtml(textShown);
-    if (trigger) {
-      const t = String(trigger);
-      const i = textShown.toLowerCase().indexOf(t.toLowerCase());
-      if (i >= 0) {
-        subject = escapeHtml(textShown.slice(0, i)) +
-          '<mark class="' + (verdict === "good" ? "ok" : "") + '">' +
-          escapeHtml(textShown.slice(i, i + t.length)) + '</mark>' +
-          escapeHtml(textShown.slice(i + t.length));
-      }
-    }
-
-    // file no. is derived from the text, so the same copy files under the same number
-    let h = 0;
-    for (let i = 0; i < textShown.length; i++) h = (h * 31 + textShown.charCodeAt(i)) >>> 0;
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    const fileNo = "UI-" + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) +
-                   "-" + String(h % 10000).padStart(4, "0");
-    const zulu = pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + "Z";
-
-    const row = (label, value, mono) =>
-      '<div class="frow"><dt>' + label + '</dt><span class="lead"></span><dd>' +
-      (mono ? '<code>' + escapeHtml(value) + '</code>' : escapeHtml(value)) + '</dd></div>';
-
-    $("card").innerHTML =
-      '<div class="doc-head"><span>Under Intelligence</span><span>Form 12-A</span></div>' +
-      '<div class="doc-title">Claim Assessment</div>' +
-      '<div class="doc-meta">File ' + fileNo + ' &nbsp;·&nbsp; ' + zulu + ' &nbsp;·&nbsp; ' +
-        escapeHtml(o.latency) + '</div>' +
-      '<hr class="rule double" />' +
-      '<div class="stamp-row"><span class="stamp ' + verdict + '">' + stampText + '</span></div>' +
-      '<div class="sec-label">Subject copy</div>' +
-      '<div class="subject">' + subject + '</div>' +
-      '<hr class="rule" />' +
-      '<div class="sec-label">Findings</div>' +
-      '<dl>' +
-        row("Trigger", trigger ? String(trigger) : "none", false) +
-        row("Pack", String(o.canonical), true) +
-        row("Clause", String(o.clause), true) +
-      '</dl>' +
-      '<div class="basis"><span class="sec-label" style="display:inline; margin-right:6px;">Basis</span>' +
-        '<q>' + escapeHtml(o.quote) + '</q></div>' +
-      (o.virality ? viralityHtml(o.virality) : "") +
-      '<div class="doc-foot"><span class="src' + (o.live ? " live" : "") + '">' +
-        (o.live ? "Live · configured API" : "Offline demo · no API configured") + '</span>' +
-        '<span>Compliance deterministic · virality advisory</span></div>';
-    $("result").classList.add("show");
-  }
-
-  async function runOffline(text){
-    pill.classList.add("scanning"); $("scanline").classList.add("on");
-    await new Promise(r => setTimeout(r, 650 + Math.random() * 350));
-    $("scanline").classList.remove("on"); pill.classList.remove("scanning");
-
-    const match = EXAMPLES.find(e => text.toLowerCase().includes(e.trigger.toLowerCase()));
-    const vir = scoreViralityOffline(text, match && match.trigger);
-    if (match) {
-      renderResult({ verdict: match.verdict, textShown: text, trigger: match.trigger,
-        canonical: match.canonical, clause: match.clause, quote: match.quote,
-        latency: "~1ms lexical pass", live: false, virality: vir });
-    } else {
-      renderResult({ verdict: "good", textShown: text, trigger: null,
-        canonical: "no pack triggered", clause: "—",
-        quote: "nothing in the 54 approved packs matched this text",
-        latency: "~1ms lexical pass", live: false, virality: vir });
-    }
-  }
-
-  async function poll(b, headers, assetId){
-    for (let i = 0; i < 60; i++) {
-      const r = await fetch(b + "/assets/" + assetId, { headers });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || r.statusText);
-      if (data.status === "completed") return data;
-      await new Promise(x => setTimeout(x, 1000));
-    }
-    throw new Error("timed out waiting for the verdict");
-  }
-
-  async function runLive(b, domain, text, file){
-    pill.classList.add("scanning"); $("scanline").classList.add("on");
-    const headers = { "X-Domain": domain || "ad_compliance" };
-    try {
-      let assetId;
-      if (file) {
-        const fd = new FormData(); fd.append("file", file);
-        const r = await fetch(b + "/assets/image", { method: "POST", headers, body: fd });
-        const data = await r.json();
-        if (!r.ok) throw new Error(JSON.stringify(data));
-        assetId = data.asset_id;
-      } else {
-        const r = await fetch(b + "/assets", {
-          method: "POST", headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
-          body: JSON.stringify({ content: text, type: "text" }),
+      // Support both FastAPI root (/) and direct static hosting (web/home.html)
+      const isStatic = window.location.protocol === "file:" || window.location.pathname.endsWith(".html");
+      if (isStatic) {
+        const legacyHref = "home-legacy.html";
+        if ($("legacyTab")) $("legacyTab").setAttribute("href", legacyHref);
+        if ($("legacyFootLink")) $("legacyFootLink").setAttribute("href", legacyHref);
+        document.querySelectorAll("[data-ui-rel]").forEach((el) => {
+          el.setAttribute("href", el.getAttribute("data-ui-rel"));
         });
-        const data = await r.json();
-        if (!r.ok) throw new Error(JSON.stringify(data));
-        assetId = data.asset_id;
       }
-      let verdict = await poll(b, headers, assetId);
-      let vir = verdict.virality_index;
-      if (text && !vir) {
-        try {
-          const vr = await fetch(b + "/assets/" + assetId + "/virality-review", { method: "POST", headers });
-          const vd = await vr.json();
-          if (vr.ok && vd.virality_index) vir = vd.virality_index;
-        } catch (_) { /* optional */ }
-      }
-      const v0 = (verdict.violations || [])[0];
-      const ev = (v0 && v0.evidence_data) || {};
-      const status = verdict.compliance_status || verdict.verdict || "REVIEW_REQUIRED";
-      const mapped = /NON_COMPLIANT|likely_rejected/i.test(status) ? "bad"
-                   : /REVIEW|borderline/i.test(status) ? "review" : "good";
-      renderResult({
-        verdict: mapped, textShown: text || "(image creative)",
-        trigger: ev.matched_term || ev.matched_text || null,
-        canonical: v0 ? (ev.canonical_id || v0.rule_id) : "no violation matched",
-        clause: v0 ? ((ev.clause_ids || [])[0] || v0.rule_id) : "—",
-        quote: v0 ? (ev.pattern_note || "matched pack pattern") : "cleared every approved pack",
-        latency: "risk " + (verdict.risk_score == null ? "—" : verdict.risk_score),
-        live: true,
-        virality: vir || (text ? scoreViralityOffline(text, ev.matched_term || ev.matched_text) : null),
-      });
-    } catch (e) {
-      $("card").innerHTML =
-        '<div class="doc-head"><span>Under Intelligence</span><span>Form 12-A</span></div>' +
-        '<div class="doc-title">Transmission Failed</div>' +
-        '<hr class="rule double" />' +
-        '<div class="subject">' + escapeHtml(e.message || String(e)) + '</div>';
-      $("result").classList.add("show");
-    } finally {
-      $("scanline").classList.remove("on"); pill.classList.remove("scanning");
-    }
-  }
 
-  async function runCheck(){
-    const text = content.value.trim();
-    if (!text && !lastFile) return;
-    clearInterval(cycleTimer);
-    const base = ($("base").value || "").trim().replace(/\/+$/, "");
-    const domain = $("domain").value.trim();
-    if (base) await runLive(base, domain, text, lastFile);
-    else await runOffline(text || "(image creative)");
-  }
-  goBtn.addEventListener("click", runCheck);
-})();
-</script>
+      const copyInput = $("copyInput");
+      const checkBtn = $("checkBtn");
+      const fileInput = $("fileInput");
+      const attachBtn = $("attachBtn");
+      const fileLabel = $("fileLabel");
+      const resultPanel = $("resultPanel");
+      const modeDot = $("modeDot");
+      const modeText = $("modeText");
+      const apiBaseInput = $("apiBase");
+      const apiKeyInput = $("apiKey");
+
+      let selectedPlatform = "all";
+      let selectedFile = null;
+
+      apiBaseInput.value = localStorage.getItem(LS_BASE) || "";
+      apiKeyInput.value = localStorage.getItem(LS_KEY) || "";
+      apiBaseInput.addEventListener("change", () => localStorage.setItem(LS_BASE, apiBaseInput.value.trim()));
+      apiKeyInput.addEventListener("change", () => localStorage.setItem(LS_KEY, apiKeyInput.value.trim()));
+
+      $("gearBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        $("settingsPop").classList.toggle("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!$("settingsPop").contains(e.target)) $("settingsPop").classList.remove("open");
+      });
+
+      // Platform pills
+      $("platformGroup").querySelectorAll(".plat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("platformGroup").querySelectorAll(".plat-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedPlatform = btn.dataset.platform || "all";
+        });
+      });
+
+      function updateBtnState() {
+        checkBtn.disabled = !copyInput.value.trim() && !selectedFile;
+      }
+      copyInput.addEventListener("input", updateBtnState);
+      copyInput.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          e.preventDefault();
+          runCheck();
+        }
+      });
+
+      attachBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        selectedFile = fileInput.files[0] || null;
+        attachBtn.classList.toggle("active", !!selectedFile);
+        fileLabel.textContent = selectedFile ? selectedFile.name : "";
+        updateBtnState();
+      });
+
+      document.querySelectorAll(".ex-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          copyInput.value = chip.dataset.example || "";
+          selectedFile = null;
+          attachBtn.classList.remove("active");
+          fileLabel.textContent = "";
+          updateBtnState();
+          runCheck();
+        });
+      });
+
+      const esc = (s) =>
+        String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+      function getApiBase() {
+        const custom = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
+        if (custom) return custom;
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          return window.location.origin;
+        }
+        return "";
+      }
+
+      function buildHeaders(json = false) {
+        const h = { "X-Platform": selectedPlatform };
+        const key = (apiKeyInput.value || "").trim();
+        if (key) h["X-API-Key"] = key;
+        if (json) h["Content-Type"] = "application/json";
+        return h;
+      }
+
+      function highlightText(text, terms, isOk) {
+        if (!text) return "";
+        const valid = (terms || []).filter(Boolean);
+        if (!valid.length) return esc(text);
+        let out = esc(text);
+        for (const term of valid.slice(0, 4)) {
+          const safeTerm = esc(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const re = new RegExp(`(${safeTerm})`, "gi");
+          out = out.replace(re, `<mark class="${isOk ? "ok" : ""}">$1</mark>`);
+        }
+        return out;
+      }
+
+      function offlineFallback(text) {
+        const t = text.toLowerCase();
+        const rules = [
+          {
+            match: ["cure", "clinically proven", "heal"],
+            canonical: "health.disease_cure_treatment_claims",
+            clause: "ftc.health.disease_implication",
+            severity: "HIGH",
+            status: "NON_COMPLIANT",
+            risk: 85,
+            reason: "Implied or explicit disease cure claims require rigorous clinical substantiation and are restricted on major ad platforms.",
+            fix: "Replace cure/treatment wording with substantiated structure-function or general wellness language.",
+          },
+          {
+            match: ["guaranteed results", "guaranteed weight loss", "guaranteed returns", "zero risk", "risk-free"],
+            canonical: "misleading.guaranteed_outcomes",
+            clause: "meta.misleading.exaggerated_success_claims",
+            severity: "HIGH",
+            status: "NON_COMPLIANT",
+            risk: 80,
+            reason: "Unconditional guarantees of financial or personal outcomes violate FTC & platform misrepresentation rules.",
+            fix: "Remove unconditional guarantees and state typical results with clear conditions.",
+          },
+          {
+            match: ["apr", "no credit check"],
+            canonical: "finance.credit_advertising_trigger_terms",
+            clause: "cfpb.finance.trigger_terms",
+            severity: "MEDIUM",
+            status: "REVIEW_REQUIRED",
+            risk: 55,
+            reason: "Credit trigger terms like APR require full Regulation Z disclosures (repayment terms, fees, eligibility).",
+            fix: "Include the exact APR range, repayment period, and required Reg Z disclosures clearly nearby.",
+          },
+        ];
+
+        const hits = [];
+        for (const r of rules) {
+          const term = r.match.find((m) => t.includes(m));
+          if (term) {
+            hits.push({
+              canonical_id: r.canonical,
+              clause_ids: [r.clause],
+              severity: r.severity,
+              matched_text: term,
+              reason: r.reason,
+              fix: r.fix,
+            });
+          }
+        }
+        const qualifiedEco = t.includes("recyclable") && t.includes("where facilities exist");
+        return {
+          compliance_status: hits.length ? hits[0].status || "NON_COMPLIANT" : "COMPLIANT",
+          risk_score: hits.length ? Math.max(...hits.map((h) => (h.severity === "HIGH" ? 80 : 50))) : 0,
+          latency_ms: 1.2,
+          platform: selectedPlatform,
+          violations: hits,
+          qualified_term: qualifiedEco ? "available where facilities exist" : null,
+          live: false,
+        };
+      }
+
+      function renderResult(data, inputText) {
+        const status = (data.compliance_status || "COMPLIANT").toUpperCase();
+        const isBad = /NON_COMPLIANT|REJECT/.test(status);
+        const isWarn = /REVIEW|BORDERLINE/.test(status);
+        const badgeClass = isBad ? "bad" : isWarn ? "warn" : "ok";
+        const badgeLabel = isBad ? "High Risk" : isWarn ? "Review Needed" : "Compliant";
+
+        const violations = data.violations || [];
+        const matchedTerms = violations.map((v) => v.matched_text || v.matched_term).filter(Boolean);
+        if (!matchedTerms.length && data.qualified_term) matchedTerms.push(data.qualified_term);
+
+        const findingsHtml = violations.length
+          ? violations.slice(0, 5).map((v) => {
+              const clause = (v.clause_ids && v.clause_ids[0]) || v.rule_id || v.canonical_id;
+              const label = (v.canonical_id || v.rule_id || "Policy match").replace(/[._]/g, " ");
+              const reason =
+                v.reason ||
+                (v.evidence_data && v.evidence_data.pattern_note) ||
+                `Matched "${v.matched_text || v.matched_term || "pattern"}" under ${v.canonical_id || v.rule_id}.`;
+              const fix =
+                v.fix ||
+                (v.qualifier_classes && v.qualifier_classes.length
+                  ? `Add a clear qualifying disclosure (${v.qualifier_classes.join(", ").replace(/_/g, " ")}).`
+                  : "Remove or substantiate this claim before launching.");
+              return `
+                <div class="finding">
+                  <div class="finding-top">
+                    <span class="finding-title">${esc(label)}</span>
+                    <span class="finding-code">${esc(clause)}</span>
+                  </div>
+                  <div class="finding-desc">${esc(reason)}</div>
+                  <div class="finding-fix"><strong>Suggested fix:</strong> ${esc(fix)}</div>
+                </div>
+              `;
+            }).join("")
+          : `
+            <div class="finding">
+              <div class="finding-top">
+                <span class="finding-title">No policy violations detected</span>
+                <span class="finding-code">${esc(data.platform || "all")} · ${data.packs_evaluated || 54} packs</span>
+              </div>
+              <div class="finding-desc">
+                ${data.qualified_term
+                  ? "Claim includes a qualifying disclosure that satisfies FTC Green Guides rules."
+                  : "No prohibited patterns fired across the active policy packs."}
+              </div>
+            </div>
+          `;
+
+        const policyHref = isStatic ? "policylens.html" : "/ui/policylens.html";
+        const reviewHref = isStatic ? "reviewlens.html" : "/ui/reviewlens.html";
+
+        resultPanel.innerHTML = `
+          <div class="res-header">
+            <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+            <span class="res-meta">
+              Risk ${Math.round(data.risk_score || 0)}/100 ·
+              Platform: ${esc((data.platform || "all").toUpperCase())} ·
+              ${data.latency_ms != null ? esc(data.latency_ms) + " ms" : "checked"}
+            </span>
+          </div>
+          <div class="highlighted-copy">
+            ${highlightText(inputText || "(Image creative)", matchedTerms, !violations.length)}
+          </div>
+          <div class="findings">${findingsHtml}</div>
+          <div class="res-actions">
+            <span style="color:var(--muted);">
+              ${data.live ? "Live Gramtics Engine" : "Offline Demo Mode (connect API in settings for full 54-pack engine)"}
+            </span>
+            <div class="res-links">
+              <a href="${policyHref}">Full check in PolicyLens →</a>
+              <a href="${reviewHref}">Review Queue →</a>
+            </div>
+          </div>
+        `;
+        resultPanel.classList.add("show");
+      }
+
+      async function runImageLive(base, file) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const r = await fetch(base + "/api/v1/assets/image", {
+          method: "POST",
+          headers: buildHeaders(false),
+          body: fd,
+        });
+        if (!r.ok) throw new Error("API returned " + r.status);
+        const created = await r.json();
+        if (created.status === "completed") return { ...created, live: true };
+        for (let i = 0; i < 45; i++) {
+          await new Promise((res) => setTimeout(res, 1000));
+          const poll = await fetch(base + "/api/v1/assets/" + created.asset_id, { headers: buildHeaders(false) });
+          const polled = await poll.json();
+          if (polled.status === "completed") return { ...polled, live: true };
+          if (polled.status === "failed") throw new Error("Image check failed on server");
+        }
+        throw new Error("Timed out waiting for image verdict");
+      }
+
+      async function runCheck() {
+        const text = copyInput.value.trim();
+        if (!text && !selectedFile) return;
+
+        checkBtn.disabled = true;
+        checkBtn.textContent = "Checking…";
+        modeText.textContent = "Scanning…";
+
+        const base = getApiBase();
+        try {
+          if (selectedFile && base) {
+            const data = await runImageLive(base, selectedFile);
+            modeDot.classList.remove("demo");
+            modeText.textContent = "Live Engine";
+            renderResult(data, text || `Image: ${selectedFile.name}`);
+            return;
+          }
+          if (base && text) {
+            const resp = await fetch(base + "/api/v1/check/instant", {
+              method: "POST",
+              headers: buildHeaders(true),
+              body: JSON.stringify({
+                text,
+                platform: selectedPlatform,
+                jurisdiction: "US",
+              }),
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              modeDot.classList.remove("demo");
+              modeText.textContent = "Live Engine";
+              renderResult({ ...data, live: true }, text);
+              return;
+            }
+          }
+          // Fallback to built-in demo when offline or unauthenticated
+          modeDot.classList.add("demo");
+          modeText.textContent = "Demo Mode";
+          renderResult(offlineFallback(text || selectedFile.name), text || `Image: ${selectedFile.name}`);
+        } catch (_err) {
+          modeDot.classList.add("demo");
+          modeText.textContent = "Demo Mode";
+          renderResult(offlineFallback(text || (selectedFile ? selectedFile.name : "")), text || "Uploaded creative");
+        } finally {
+          checkBtn.textContent = "Check Ad";
+          updateBtnState();
+        }
+      }
+
+      checkBtn.addEventListener("click", runCheck);
+    })();
+  </script>
 </body>
 </html>

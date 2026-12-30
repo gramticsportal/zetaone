@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gramtics Side Panel</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">G</span>
+      <span>Gramtics</span>
+    </div>
+    <div class="topbar-right">
+      <span class="plat-badge" id="detectedBadge">All Platforms</span>
+      <button type="button" class="icon-btn" id="settingsToggle" title="Settings" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+
+  <section class="settings" id="settingsPanel" hidden>
+    <div class="field">
+      <label for="apiBaseInput">Gramtics API URL</label>
+      <input id="apiBaseInput" type="url" placeholder="http://127.0.0.1:8000" />
+    </div>
+    <div class="field">
+      <label for="apiKeyInput">API Key (optional)</label>
+      <input id="apiKeyInput" type="password" placeholder="X-API-Key" />
+    </div>
+    <div class="settings-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="saveSettingsBtn">Save</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="testConnBtn">Test Connection</button>
+      <span class="conn-status" id="connStatus"></span>
+    </div>
+  </section>
+
+  <main class="body">
+    <div class="quick-actions">
+      <button type="button" class="btn btn-secondary btn-sm" id="scanDraftBtn">Scan Ad / Page</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="scanSelBtn">Check Selection</button>
+    </div>
+
+    <div class="editor-card">
+      <div class="editor-meta">
+        <label for="platformSelect">Policy scope</label>
+        <select id="platformSelect">
+          <option value="all">All Platforms + US Regulators</option>
+          <option value="meta">Meta Ads + Regulators</option>
+          <option value="google">Google Ads + Regulators</option>
+          <option value="tiktok">TikTok Ads + Regulators</option>
+          <option value="linkedin">LinkedIn Ads + Regulators</option>
+          <option value="amazon">Amazon Ads + Regulators</option>
+          <option value="x">X Ads + Regulators</option>
+        </select>
+      </div>
+      <textarea
+        id="adText"
+        rows="5"
+        placeholder="Highlight text on any page, click 'Scan Ad / Page', or paste ad copy here…"
+      ></textarea>
+      <div class="editor-footer">
+        <label class="toggle">
+          <input type="checkbox" id="includeVirality" />
+          <span>Virality read</span>
+        </label>
+        <button type="button" class="btn btn-primary" id="runCheckBtn">Check Ad</button>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox" hidden></div>
+
+    <section class="results" id="resultsSection" hidden>
+      <div class="res-head">
+        <span class="badge" id="statusBadge">Compliant</span>
+        <span class="meta" id="resMeta"></span>
+      </div>
+
+      <div class="findings" id="findingsList"></div>
+
+      <div class="virality-box" id="viralityBox" hidden></div>
+
+      <div class="escalate-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="escalateBtn">Send to ReviewLens</button>
+        <a class="link" id="openReviewLink" href="#" target="_blank" rel="noopener">Open ReviewLens →</a>
+      </div>
+      <div class="escalate-msg" id="escalateMsg" hidden></div>
+    </section>
+  </main>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -81,6 +81,7 @@ def create_all_tables() -> None:
         Violation,
         AuditEvent,
         Webhook,
+        ReviewDecision,
     )
 
     Base.metadata.create_all(bind=get_engine())

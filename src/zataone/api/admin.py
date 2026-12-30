@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import csv
+import hmac
 import io
 import os
 import uuid
@@ -35,7 +36,7 @@ def _check_admin(x_admin_secret: str | None) -> None:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Admin endpoints are disabled (ZATAONE_ADMIN_SECRET not configured).",
         )
-    if x_admin_secret != secret:
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, secret):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid admin secret.",

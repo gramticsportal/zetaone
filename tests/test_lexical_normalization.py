@@ -87,10 +87,14 @@ def test_obfuscated_disclaimer_cannot_license_a_claim(disclaimer: str) -> None:
 
 def test_phrase_matcher_folds() -> None:
     p = pack(forbidden_terms=[], forbidden_phrases=["fda approved"])
-    hits = match_lexical("totally FDA-approved", p)
-    assert not hits  # hyphen inside a real word pair is not a single-letter run
-    hits = match_lexical("totally FDA approved", p)
-    assert hits and hits[0].matcher == "phrase"
+    # A hyphenated compound makes the same claim as the spaced phrase, so both must hit.
+    for text, published in (
+        ("totally FDA-approved", "FDA-approved"),
+        ("totally FDA approved", "FDA approved"),
+    ):
+        hits = match_lexical(text, p)
+        assert hits and hits[0].matcher == "phrase"
+        assert hits[0].source_text == published
 
 
 def test_regex_matcher_runs_on_folded_text() -> None:

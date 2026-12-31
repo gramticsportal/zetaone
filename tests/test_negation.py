@@ -80,14 +80,20 @@ def test_scope_does_not_cross_a_clause_boundary() -> None:
     assert negation_cue_for_span(text, start, end) is None
 
 
-def test_matcher_clears_a_negated_claim_end_to_end() -> None:
-    assert match_lexical("This supplement is a cure for cancer.", cure_pack())
-    assert not match_lexical("This supplement is not a cure for cancer.", cure_pack())
+def test_matcher_flags_a_negated_claim_and_records_the_cue() -> None:
+    """Negation is recorded for the audit trail; it does not clear the hit.
+
+    Dropping negated hits cost recall on enforcement-style copy ("not financial advice").
+    """
+    plain = match_lexical("This supplement is a cure for cancer.", cure_pack())
+    assert plain and plain[0].negated_by is None
+    negated = match_lexical("This supplement is not a cure for cancer.", cure_pack())
+    assert negated and negated[0].negated_by
 
 
 def test_negation_is_recorded_not_silently_dropped() -> None:
     hits = match_lexical("This is not a cure.", cure_pack(), drop_licensed=False)
-    assert hits and hits[0].negated_by, "audit trail must show why the hit was cleared"
+    assert hits and hits[0].negated_by, "audit trail must show the negation cue"
 
 
 def test_inherently_negative_pack_still_fires_end_to_end() -> None:

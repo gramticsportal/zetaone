@@ -136,12 +136,17 @@ def test_domain_embedding_produces_similarity():
     assert signals[0].raw_data.get("type") == "image_embedding_similarity"
 
 
-def test_disable_core_stub_extractors_env(monkeypatch):
+@pytest.mark.parametrize("ocr_enabled", [False, True])
+def test_disable_core_stub_extractors_env(monkeypatch, ocr_enabled):
     monkeypatch.setenv("ZATAONE_DISABLE_CORE_STUB_EXTRACTORS", "true")
+    if ocr_enabled:
+        monkeypatch.setenv("ZATAONE_ENABLE_OCR", "1")
+    else:
+        monkeypatch.delenv("ZATAONE_ENABLE_OCR", raising=False)  # off by default
     from zataone.core.pipeline import CompliancePipeline
 
     pipeline = CompliancePipeline(domain="ad_compliance")
     ids = {e.extractor_id for e in pipeline._extractor_registry.list()}
-    assert "ad_compliance_ocr" in ids
+    assert ("ad_compliance_ocr" in ids) is ocr_enabled
     assert "ocr_extractor" not in ids
     assert "text_extractor" in ids

@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install \
             fastapi uvicorn pydantic python-multipart httpx \
-            sqlalchemy alembic psycopg2-binary python-dotenv \
+            "sqlalchemy>=1.4,<2.1" alembic psycopg2-binary python-dotenv \
             pyyaml loguru numpy Pillow pypdf python-docx \
             pytest pytest-asyncio
           pip install --no-deps -e .

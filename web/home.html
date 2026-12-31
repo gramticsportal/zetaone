@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gramtics — Health &amp; Wellness Ad Compliance Checker</title>
-  <meta name="description" content="Instant FTC, FDA, Meta, Google, and TikTok compliance checks for health, wellness, and DTC ad teams. Exact citations, compliant rewrites, and audit certificates." />
+  <meta name="description" content="Instant FTC, FDA, Meta, Google, and TikTok compliance checks for health, wellness, and DTC ad teams. Exact citations, suggested edits, and audit certificates." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -785,7 +785,7 @@
       <div class="eyebrow">Health, Wellness &amp; DTC Ad Compliance · FTC · FDA · Meta · Google · TikTok</div>
       <h1>Check your health &amp; wellness ads before they get <span>rejected.</span></h1>
       <p class="hero-sub">
-        Paste ad copy or upload a creative. Gramtics flags risky FTC/FDA and platform claims in milliseconds, suggests a compliant rewrite, and creates an audit certificate.
+        Paste ad copy or upload a creative. Gramtics flags risky FTC/FDA and platform claims in milliseconds, suggests an edit, and creates an audit certificate.
       </p>
 
       <div class="checker">
@@ -910,7 +910,7 @@
             <li>50 instant ad checks / month</li>
             <li>Chrome Extension (Meta, Google, TikTok)</li>
             <li>FTC &amp; FDA Health &amp; Claims rules</li>
-            <li>Suggested compliant rewrites</li>
+            <li>Suggested edits for flagged copy</li>
           </ul>
           <button type="button" class="btn btn-secondary" data-plan="free">Start Free</button>
         </article>
@@ -920,7 +920,7 @@
           <ul class="price-list">
             <li>1,000 ad &amp; image checks / month</li>
             <li>PolicyLens full multimodal review</li>
-            <li>Compliant rewrite suggestions</li>
+            <li>Suggested edits for flagged copy</li>
             <li>Printable Compliance Certificates</li>
           </ul>
           <button type="button" class="btn btn-primary" data-plan="pro">Upgrade to Pro</button>
@@ -1115,7 +1115,7 @@
             $("meApiKeyBox").innerHTML = `<strong>Workspace API Key (saved for extension):</strong><br/><code>${esc(data.api_key)}</code>`;
           }
           if (data.workspace) {
-            $("mePlan").textContent = `Plan: ${(data.workspace.plan || "free").toUpperCase()} · ${data.workspace.monthly_checks_used || 0}/${data.workspace.monthly_check_limit || 50} monthly checks`;
+            $("mePlan").textContent = `Plan: ${(data.workspace.plan || "free").toUpperCase()} · ${data.workspace.monthly_checks_used || 0}/${data.workspace.monthly_check_limit ?? "unlimited"} monthly checks`;
           }
           refreshAccountBtn();
         } catch (_err) {
@@ -1285,11 +1285,11 @@
         let rewritten = text;
         if (hits.length) {
           rewritten = text
-            .replace(/\bclinically\s+proven\s+to\s+cure\b/gi, "formulated to support daily wellness alongside")
-            .replace(/\bguaranteed\s+weight\s+loss\b/gi, "supports weight management alongside diet and exercise*")
-            .replace(/\bguaranteed\s+results\b/gi, "designed to support your goals (individual results vary)")
-            .replace(/\bno\s+diet,?\s+no\s+exercise\b/gi, "as part of a balanced routine")
-            .replace(/\bovernight\b/gi, "with consistent daily use");
+            .replace(/\bclinically\s+proven\s+to\s+cure(\s+\w+)?/gi, "[state a benefit you can substantiate]")
+            .replace(/\bguaranteed\s+(?=weight\s+loss\b|results\b)/gi, "")
+            .replace(/\s*[—–-]?\s*\bno\s+diet,?\s+no\s+exercise\b/gi, "")
+            .replace(/\s*\bovernight\b/gi, "")
+            .trim();
         }
         return {
           compliance_status: hits.length ? hits[0].status || "NON_COMPLIANT" : "COMPLIANT",
@@ -1301,7 +1301,8 @@
             ? {
                 rewritten_text: rewritten,
                 changed: rewritten !== text,
-                recommended_disclosure: "These statements have not been evaluated by the FDA. Individual results vary.",
+                recommended_disclosure: "Individual results vary.",
+                review_note: "Draft only. Fill in any [brackets], confirm every statement is true for your product, then check the new copy again.",
               }
             : null,
           qualified_term: qualifiedEco ? "available where facilities exist" : null,
@@ -1367,11 +1368,12 @@
             ? `
             <div class="rewrite-card">
               <div class="rewrite-top">
-                <strong>Suggested Compliant Rewrite</strong>
-                <button type="button" class="copy-mini" id="copyRewriteBtn">Copy rewrite</button>
+                <strong>Suggested edit (draft)</strong>
+                <button type="button" class="copy-mini" id="copyRewriteBtn">Copy draft</button>
               </div>
               <div class="rewrite-text" id="rewriteText">${esc(rw.rewritten_text)}</div>
-              ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Add disclosure:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
+              ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Disclosure to consider, if it applies:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
+              ${rw.review_note ? `<div class="rewrite-disc">${esc(rw.review_note)}</div>` : ""}
             </div>
           `
             : "";
@@ -1403,12 +1405,9 @@
         const copyBtn = $("copyRewriteBtn");
         if (copyBtn && rw) {
           copyBtn.addEventListener("click", () => {
-            const full = rw.recommended_disclosure
-              ? `${rw.rewritten_text}\n\n${rw.recommended_disclosure}`
-              : rw.rewritten_text;
-            navigator.clipboard && navigator.clipboard.writeText(full);
+            navigator.clipboard && navigator.clipboard.writeText(rw.rewritten_text);
             copyBtn.textContent = "Copied ✓";
-            setTimeout(() => { copyBtn.textContent = "Copy rewrite"; }, 1600);
+            setTimeout(() => { copyBtn.textContent = "Copy draft"; }, 1600);
           });
         }
         resultPanel.classList.add("show");

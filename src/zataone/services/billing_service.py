@@ -28,7 +28,7 @@ PLANS: dict[str, dict[str, Any]] = {
             "50 instant ad checks / month",
             "Chrome Extension (Meta, Google, TikTok)",
             "FTC & FDA Health & Claims rules",
-            "Suggested compliant rewrites",
+            "Suggested edits for flagged copy",
         ],
     },
     "pro": {
@@ -40,7 +40,7 @@ PLANS: dict[str, dict[str, Any]] = {
         "features": [
             "1,000 ad & image checks / month",
             "PolicyLens full multimodal review",
-            "Compliant rewrite suggestions",
+            "Suggested edits for flagged copy",
             "Printable Compliance Certificates",
         ],
     },
@@ -65,11 +65,12 @@ class QuotaExceededError(Exception):
 
 
 def _enforce_limits() -> bool:
-    return os.environ.get("ZATAONE_ENFORCE_BILLING_LIMITS", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-        "on",
+    """On by default; set ZATAONE_ENFORCE_BILLING_LIMITS=0 to count usage without blocking."""
+    return os.environ.get("ZATAONE_ENFORCE_BILLING_LIMITS", "").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
     )
 
 
@@ -77,7 +78,8 @@ def record_check_usage(session: Session, tenant_id: uuid.UUID | None) -> dict[st
     """Increment monthly check counter for a tenant; resets every 30 days."""
     if tenant_id is None:
         return None
-    tenant = session.query(Tenant).filter(Tenant.id == tenant_id).first()
+    # Lock the row so concurrent requests cannot all pass the check on the last credit.
+    tenant = session.query(Tenant).filter(Tenant.id == tenant_id).with_for_update().first()
     if tenant is None:
         return None
 
@@ -88,7 +90,8 @@ def record_check_usage(session: Session, tenant_id: uuid.UUID | None) -> dict[st
 
     limit = int(tenant.monthly_check_limit or 50)
     used = int(tenant.monthly_checks_used or 0)
-    if _enforce_limits() and used >= limit:
+    metered = tenant.plan in PLANS
+    if metered and _enforce_limits() and used >= limit:
         raise QuotaExceededError(
             f"Monthly plan limit reached ({used}/{limit} checks). Upgrade in Billing to continue."
         )
@@ -96,10 +99,10 @@ def record_check_usage(session: Session, tenant_id: uuid.UUID | None) -> dict[st
     tenant.monthly_checks_used = used + 1
     session.flush()
     return {
-        "plan": tenant.plan or "free",
+        "plan": tenant.plan,
         "used": tenant.monthly_checks_used,
-        "limit": limit,
-        "remaining": max(0, limit - tenant.monthly_checks_used),
+        "limit": limit if metered else None,
+        "remaining": max(0, limit - tenant.monthly_checks_used) if metered else None,
     }
 
 

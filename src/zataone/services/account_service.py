@@ -17,6 +17,7 @@ import time
 import uuid
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from zataone.models.tenant import Tenant
@@ -27,7 +28,8 @@ logger = logging.getLogger(__name__)
 
 _PBKDF2_ITERATIONS = 310_000
 _TOKEN_TTL_SECONDS = 60 * 60 * 24 * 14  # 14 days
-_DEV_FALLBACK_SECRET = "gramtics-dev-only-change-in-production"
+# Random per process: a constant here would be public and let anyone forge tokens.
+_DEV_FALLBACK_SECRET = secrets.token_hex(32)
 
 
 def _auth_secret() -> bytes:
@@ -122,6 +124,10 @@ def verify_access_token(token: str) -> dict[str, Any] | None:
         return None
 
 
+# Checked when the account does not exist, so response time does not reveal which emails do.
+_DUMMY_HASH = hash_password(secrets.token_hex(16))
+
+
 class AccountService:
     """Create workspaces, authenticate users, and serialize account state."""
 
@@ -157,7 +163,10 @@ class AccountService:
             is_active=True,
         )
         session.add(user)
-        session.flush()
+        try:
+            session.flush()
+        except IntegrityError as e:  # lost a race with another signup for the same email
+            raise ValueError("An account with this email already exists.") from e
 
         raw_key, key_rec = APIKeyService().create_key(
             session, tenant_id=tenant.id, name="Default Workspace Key"
@@ -182,9 +191,8 @@ class AccountService:
     def login(self, session: Session, *, email: str, password: str) -> dict[str, Any] | None:
         norm_email = email.strip().lower()
         user = session.query(User).filter(User.email == norm_email).first()
-        if user is None or not user.is_active:
-            return None
-        if not verify_password(password, user.password_hash):
+        password_ok = verify_password(password, user.password_hash if user else _DUMMY_HASH)
+        if user is None or not user.is_active or not password_ok:
             return None
         tenant = session.query(Tenant).filter(Tenant.id == user.tenant_id).first()
         if tenant is None:
@@ -215,11 +223,13 @@ class AccountService:
 
     @staticmethod
     def serialize_tenant(tenant: Tenant) -> dict[str, Any]:
+        from zataone.services.billing_service import PLANS
+
         return {
             "tenant_id": str(tenant.id),
             "name": tenant.name,
-            "plan": tenant.plan or "free",
-            "monthly_check_limit": int(tenant.monthly_check_limit or 50),
+            "plan": tenant.plan,
+            "monthly_check_limit": int(tenant.monthly_check_limit or 50) if tenant.plan in PLANS else None,
             "monthly_checks_used": int(tenant.monthly_checks_used or 0),
             "stripe_connected": bool(tenant.stripe_customer_id),
         }

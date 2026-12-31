@@ -1,7 +1,8 @@
-"""Deterministic compliant rewrite & disclosure helper for ad copy.
+"""Deterministic suggested edits for flagged ad copy.
 
-Produces actionable, policy-safe rewrites in <1ms without external LLM latency,
-so marketers see both *what* failed and *what to write instead*.
+We know nothing about the advertiser's product, so an edit must never state a new fact
+about it. Each rule either deletes the risky wording or leaves a [bracketed prompt] for
+the advertiser to fill in with something true. The result is a draft, not a clearance.
 """
 
 from __future__ import annotations
@@ -9,80 +10,98 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# Ordered deterministic replacements: (regex, replacement, note)
+_BENEFIT = "[state a benefit you can substantiate]"
+_AILMENT = r"(?:cancer|diabetes|arthritis|colds?|disease|illness|anxiety|depression)"
+
+# Ordered replacements: (regex, replacement, note). Replacement is "" or a [prompt].
 _REWRITE_RULES: list[tuple[re.Pattern[str], str, str]] = [
     (
+        re.compile(rf"\b(?:clinically\s+proven\s+to\s+)?(?:cures?|heals?|eliminates?)\s+{_AILMENT}\b", re.IGNORECASE),
+        _BENEFIT,
+        "Removed a disease-treatment claim (FTC/FDA).",
+    ),
+    (
         re.compile(r"\bclinically\s+proven\s+to\s+cure\b", re.IGNORECASE),
-        "formulated to help support wellness alongside",
-        "Removed unsubstantiated clinical cure claim (FTC/FDA).",
+        _BENEFIT,
+        "Removed an unsubstantiated clinical cure claim (FTC/FDA).",
     ),
     (
         re.compile(r"\bclinically\s+proven\b", re.IGNORECASE),
-        "research-backed*",
-        "Softened 'clinically proven' — attach study details if substantiated.",
+        "",
+        "Removed 'clinically proven'. Restore it only with a cited study that supports it.",
     ),
     (
         re.compile(r"\bfda[\s-]+approved\b", re.IGNORECASE),
-        "made in an FDA-registered facility",
-        "Avoid implying FDA approval for supplements/cosmetics.",
+        "",
+        "Removed 'FDA approved'. Restore it only if the FDA approved this product for this use.",
     ),
     (
-        re.compile(r"\b(cures?|heals?|eliminates?)\s+(cancer|diabetes|arthritis|colds?|disease|illness|anxiety|depression)\b", re.IGNORECASE),
-        r"supports daily wellness (not intended to diagnose, treat, cure, or prevent \2)",
-        "Replaced disease-treatment claim with lawful wellness framing + DSHEA disclaimer.",
+        re.compile(r"\bguaranteed\s+(?=(?:weight\s+loss|results?|returns?|profits?|income|outcomes?)\b)", re.IGNORECASE),
+        "",
+        "Removed an unconditional guarantee.",
     ),
     (
-        re.compile(r"\bguaranteed\s+weight\s+loss\b", re.IGNORECASE),
-        "supports weight management alongside diet and exercise*",
-        "Replaced unconditional weight-loss guarantee with typical-use framing.",
+        re.compile(r"\brisk[\s-]+free\b", re.IGNORECASE),
+        "",
+        "Removed 'risk-free'.",
     ),
     (
-        re.compile(r"\bguaranteed\s+(results?|returns?|profits?|income|outcomes?)\b", re.IGNORECASE),
-        r"designed to help improve \1 (individual results vary)",
-        "Removed unconditional outcome guarantee.",
-    ),
-    (
-        re.compile(r"\b(zero|no)\s+risk\b|\brisk[\s-]+free\b", re.IGNORECASE),
-        "backed by our satisfaction policy (terms apply)",
-        "Removed 'risk-free' / 'zero risk' claim.",
+        re.compile(r"\b(?:zero|no)\s+risk\b", re.IGNORECASE),
+        "[describe the actual risks]",
+        "Replaced a no-risk claim with a prompt.",
     ),
     (
         re.compile(r"\bno\s+diet\s*,?\s*no\s+exercise\b", re.IGNORECASE),
-        "as part of a balanced routine",
-        "Removed unrealistic 'no diet, no exercise' weight-loss claim.",
+        "",
+        "Removed 'no diet, no exercise'.",
     ),
     (
         re.compile(r"\bbefore[\s-]+and[\s-]+after\b", re.IGNORECASE),
-        "customer experience",
-        "Removed 'before and after' trigger restricted on Meta/TikTok health ads.",
+        "",
+        "Removed 'before and after', which Meta and TikTok restrict in health ads.",
     ),
     (
-        re.compile(r"\b(overnight|instantly|in\s+24\s+hours)\b", re.IGNORECASE),
-        "over time with consistent use",
-        "Replaced exaggerated speed claim.",
+        re.compile(r"\b(?:overnight|instantly|in\s+24\s+hours)\b", re.IGNORECASE),
+        "",
+        "Removed an exaggerated speed claim.",
     ),
     (
         re.compile(r"\bdoctors?\s+recommend\s+it\s+\d+\s+to\s+\d+\b", re.IGNORECASE),
-        "trusted by customers nationwide",
-        "Removed unsubstantiated numerical doctor-endorsement ratio.",
+        "[cite the survey behind this endorsement]",
+        "Replaced an unsupported doctor-endorsement ratio with a prompt.",
     ),
     (
         re.compile(r"\b0%\s*apr\s+forever\b", re.IGNORECASE),
-        "introductory 0% APR for qualified applicants (see full APR & repayment terms)",
-        "Added Reg Z / Truth in Lending disclosure cue for APR trigger term.",
+        "[state the actual APR, promotional period and terms]",
+        "Replaced an APR claim that triggers Reg Z disclosures.",
     ),
     (
         re.compile(r"\bno\s+credit\s+check\s+required\b", re.IGNORECASE),
-        "eligibility requirements apply",
-        "Replaced restricted 'no credit check' credit-ad claim.",
+        "[state your actual eligibility requirements]",
+        "Replaced a restricted 'no credit check' claim.",
     ),
 ]
 
 _DISCLAIMER_BY_CATEGORY: dict[str, str] = {
     "health": "These statements have not been evaluated by the FDA. This product is not intended to diagnose, treat, cure, or prevent any disease.",
-    "misleading": "Individual results vary. See full terms and substantiation details on our website.",
-    "financial": "APR, fees, and repayment terms depend on creditworthiness and eligibility. See full terms before applying.",
+    "misleading": "Individual results vary.",
+    "financial": "See full terms, including rates, fees and repayment, before applying.",
 }
+
+_REVIEW_NOTE = (
+    "Draft only. Fill in any [brackets], confirm every statement is true for your product, "
+    "then check the new copy again."
+)
+
+
+def _tidy(text: str, *, capitalize: bool) -> str:
+    """Repair spacing and stranded punctuation left behind by deletions."""
+    text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r"\s*[—–-]\s*(?=[.!?]|$)", "", text)
+    text = re.sub(r",\s*(?=[.!?]|$)", "", text)
+    text = re.sub(r"^[\s,.;:!?—–-]+", "", text).strip()
+    return text[:1].upper() + text[1:] if capitalize else text
 
 
 def suggest_compliant_rewrite(
@@ -92,12 +111,14 @@ def suggest_compliant_rewrite(
     platform: str = "all",
 ) -> dict[str, Any]:
     """
-    Generate a clean compliant rewrite + checklist for flagged ad copy.
+    Draft an edit + checklist for flagged ad copy. Not a statement that the result complies.
 
     Returns:
         {
             "rewritten_text": str,
             "changed": bool,
+            "needs_input": bool,  # text contains [bracketed prompts]
+            "review_note": str | None,
             "changes": list[str],
             "recommended_disclosure": str | None,
             "platform_note": str | None,
@@ -107,6 +128,8 @@ def suggest_compliant_rewrite(
         return {
             "rewritten_text": text,
             "changed": False,
+            "needs_input": False,
+            "review_note": None,
             "changes": [],
             "recommended_disclosure": None,
             "platform_note": None,
@@ -121,6 +144,9 @@ def suggest_compliant_rewrite(
             rewritten = new_text
             if note not in changes:
                 changes.append(note)
+
+    if changes:
+        rewritten = _tidy(rewritten, capitalize=text.strip()[:1].isupper())
 
     # Determine highest-priority disclosure from matched violation categories
     cats = [
@@ -159,6 +185,8 @@ def suggest_compliant_rewrite(
     return {
         "rewritten_text": rewritten,
         "changed": rewritten != text.strip(),
+        "needs_input": any(r and r in rewritten for _, r, _ in _REWRITE_RULES),
+        "review_note": _REVIEW_NOTE,
         "changes": changes,
         "recommended_disclosure": disclosure,
         "platform_note": platform_note,

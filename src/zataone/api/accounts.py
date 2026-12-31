@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from typing import Any
 
@@ -19,11 +20,27 @@ from zataone.services.billing_service import (
     create_stripe_checkout_session,
     verify_stripe_webhook_signature,
 )
+from zataone.services.rate_limit import (
+    client_ip,
+    login_email_limiter,
+    login_ip_limiter,
+    signup_limiter,
+)
 from zataone.storage.database import get_session_factory
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["accounts & billing"])
 
 _accounts = AccountService()
+
+
+def _signup_open() -> bool:
+    """Public signup hands out an API key, so on Cloud Run it stays closed until switched on."""
+    v = os.environ.get("ZATAONE_ALLOW_SIGNUP", "").strip().lower()
+    if v:
+        return v in ("1", "true", "yes", "on")
+    return not os.environ.get("K_SERVICE")
 
 
 class SignupRequest(BaseModel):
@@ -45,8 +62,11 @@ class CheckoutRequest(BaseModel):
 
 
 @router.post("/auth/signup", status_code=201)
-def post_signup(body: SignupRequest) -> dict[str, Any]:
+def post_signup(body: SignupRequest, request: Request) -> dict[str, Any]:
     """Create a Gramtics workspace + owner account and return a bearer token + API key."""
+    if not _signup_open():
+        raise HTTPException(status_code=403, detail="Self-serve signup is not open yet.")
+    signup_limiter.check(client_ip(request))
     if "@" not in body.email or "." not in body.email.split("@")[-1]:
         raise HTTPException(status_code=400, detail="Enter a valid email address.")
     session = get_session_factory()()
@@ -65,14 +85,17 @@ def post_signup(body: SignupRequest) -> dict[str, Any]:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except Exception as e:
         session.rollback()
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        logger.exception("signup failed")
+        raise HTTPException(status_code=500, detail="Could not create the account.") from e
     finally:
         session.close()
 
 
 @router.post("/auth/login")
-def post_login(body: LoginRequest) -> dict[str, Any]:
+def post_login(body: LoginRequest, request: Request) -> dict[str, Any]:
     """Authenticate with email + password and receive a bearer token."""
+    login_ip_limiter.check(client_ip(request))
+    login_email_limiter.check(body.email.strip().lower())
     session = get_session_factory()()
     try:
         out = _accounts.login(session, email=body.email, password=body.password)
@@ -191,6 +214,7 @@ async def post_billing_webhook(
         return {"received": True, **res}
     except Exception as e:
         session.rollback()
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        logger.exception("stripe webhook failed")
+        raise HTTPException(status_code=500, detail="Webhook processing failed.") from e
     finally:
         session.close()

@@ -71,7 +71,9 @@ def test_tenant_isolation_blocks_cross_tenant_asset_reads():
         tenant_id=tenant_a, api_key_id=uuid.uuid4(), authenticated=True
     )
     try:
-        with patch("zataone.api.routes.get_session_factory") as mock_sf:
+        with patch("zataone.api.routes.get_session_factory") as mock_sf, patch(
+            "zataone.api.routes.record_check_usage"
+        ):
             mock_sf.return_value.return_value = mock_session
             client = TestClient(app)
             for path in (

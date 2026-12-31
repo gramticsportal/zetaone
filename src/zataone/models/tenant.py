@@ -17,7 +17,8 @@ class Tenant(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(255), nullable=False)
-    plan = Column(String(32), nullable=False, default="free")
+    # "unmetered" (pre-billing and admin-created workspaces) has no monthly cap.
+    plan = Column(String(32), nullable=False, default="unmetered")
     stripe_customer_id = Column(String(255), nullable=True, index=True)
     stripe_subscription_id = Column(String(255), nullable=True)
     monthly_check_limit = Column(Integer, nullable=False, default=50)

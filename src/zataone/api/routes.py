@@ -23,6 +23,7 @@ from fastapi import (
     HTTPException,
     Path,
     Query,
+    Request,
     Response,
     UploadFile,
 )
@@ -30,6 +31,8 @@ from pydantic import BaseModel, Field
 
 from zataone.api.auth import AuthContext, get_auth_context
 from zataone.core.pipeline import CompliancePipeline, resolve_pipeline_mode
+from zataone.services.billing_service import QuotaExceededError, record_check_usage
+from zataone.services.rate_limit import client_ip, public_check_limiter
 from zataone.policy_engine.jurisdiction.router import JurisdictionRouter as _JR
 from zataone.core.verdict_display import enrich_api_verdict_payload
 from zataone.models import (
@@ -293,6 +296,7 @@ def _get_instant_hybrid_engine():
 
 
 def _instant_check_auth(
+    request: Request,
     authorization: str | None = Header(None, alias="Authorization"),
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     x_tenant_id: str | None = Header(None, alias="X-Tenant-ID"),
@@ -311,6 +315,7 @@ def _instant_check_auth(
         "on",
     ):
         if not x_api_key and not authorization:
+            public_check_limiter.check(client_ip(request))
             return AuthContext(tenant_id=None, api_key_id=None, authenticated=False)
     return get_auth_context(
         authorization=authorization, x_api_key=x_api_key, x_tenant_id=x_tenant_id
@@ -349,8 +354,6 @@ def post_check_instant(
     # Track monthly check usage for authenticated workspaces (best-effort if DB unavailable).
     usage: dict[str, Any] | None = None
     if auth.authenticated and auth.tenant_id is not None:
-        from zataone.services.billing_service import QuotaExceededError, record_check_usage
-
         session = None
         try:
             session = get_session_factory()()
@@ -457,6 +460,29 @@ def post_check_instant(
 # ---------------------------------------------------------------------------
 
 
+def _metered_auth(auth: AuthContext = Depends(get_auth_context)) -> AuthContext:
+    """Auth plus one unit of the workspace's monthly allowance, for routes that do paid work.
+
+    Fails closed: if usage cannot be recorded, the work does not run.
+    """
+    if not auth.authenticated or auth.tenant_id is None:
+        return auth
+    session = get_session_factory()()
+    try:
+        record_check_usage(session, auth.tenant_id)
+        session.commit()
+    except QuotaExceededError as e:
+        session.rollback()
+        raise HTTPException(status_code=402, detail=str(e)) from e
+    except Exception as e:
+        session.rollback()
+        logger.exception("could not record check usage")
+        raise HTTPException(status_code=503, detail="Usage tracking is unavailable. Try again shortly.") from e
+    finally:
+        session.close()
+    return auth
+
+
 def _pipeline_mode_header(x_pipeline_mode: str | None) -> str | None:
     if x_pipeline_mode and x_pipeline_mode.strip().lower() in ("fast", "full"):
         return x_pipeline_mode.strip().lower()
@@ -531,7 +557,7 @@ def _run_pipeline_background(
 def post_assets(
     background_tasks: BackgroundTasks,
     body: AssetCreateRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    auth: AuthContext = Depends(_metered_auth),
     x_domain: str | None = Header(None, alias="X-Domain"),
     x_pipeline_mode: str | None = Header(None, alias="X-Pipeline-Mode"),
     x_jurisdiction: str | None = Header(None, alias="X-Jurisdiction"),
@@ -645,7 +671,7 @@ async def post_assets_image(
     file: UploadFile = File(...),
     external_ref: str | None = Form(None),
     parent_asset_id: str | None = Form(None),
-    auth: AuthContext = Depends(get_auth_context),
+    auth: AuthContext = Depends(_metered_auth),
     x_domain: str | None = Header(None, alias="X-Domain"),
     x_pipeline_mode: str | None = Header(None, alias="X-Pipeline-Mode"),
     x_jurisdiction: str | None = Header(None, alias="X-Jurisdiction"),
@@ -764,7 +790,7 @@ async def post_assets_image(
 async def post_assets_document(
     file: UploadFile = File(...),
     per_page: bool = Form(False),
-    auth: AuthContext = Depends(get_auth_context),
+    auth: AuthContext = Depends(_metered_auth),
     x_domain: str | None = Header(None, alias="X-Domain"),
     x_pipeline_mode: str | None = Header(None, alias="X-Pipeline-Mode"),
     x_jurisdiction: str | None = Header(None, alias="X-Jurisdiction"),
@@ -980,7 +1006,7 @@ async def post_assets_audio(
     file: UploadFile = File(...),
     external_ref: str | None = Form(None),
     parent_asset_id: str | None = Form(None),
-    auth: AuthContext = Depends(get_auth_context),
+    auth: AuthContext = Depends(_metered_auth),
     x_domain: str | None = Header(None, alias="X-Domain"),
     x_pipeline_mode: str | None = Header(None, alias="X-Pipeline-Mode"),
     x_jurisdiction: str | None = Header(None, alias="X-Jurisdiction"),
@@ -1385,7 +1411,7 @@ def _model_to_dict(obj: Any, exclude: set[str] | None = None) -> dict[str, Any]:
 async def post_llm_final_review(
     asset_id: uuid.UUID = Path(..., description="Asset with completed compliance verdict"),
     file: UploadFile | None = File(None),
-    auth: AuthContext = Depends(get_auth_context),
+    auth: AuthContext = Depends(_metered_auth),
     x_domain: str | None = Header(None, alias="X-Domain"),
 ) -> dict[str, Any]:
     """
@@ -1444,7 +1470,7 @@ async def post_llm_final_review(
 @router.post("/assets/{asset_id}/virality-review")
 async def post_virality_review(
     asset_id: uuid.UUID = Path(..., description="Asset with ad copy (text, or extracted document text)"),
-    auth: AuthContext = Depends(get_auth_context),
+    auth: AuthContext = Depends(_metered_auth),
 ) -> dict[str, Any]:
     """
     Virality Index pass (advisory). Separate from compliance; does not change the policy verdict.

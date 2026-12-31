@@ -125,19 +125,17 @@
       rwBox.hidden = false;
       rwBox.innerHTML = `
         <div class="rewrite-head">
-          <strong>Suggested Compliant Rewrite</strong>
+          <strong>Suggested edit (draft)</strong>
           <button type="button" class="copy-btn" id="copyRwBtn">Copy</button>
         </div>
         <div class="rewrite-text">${esc(rw.rewritten_text)}</div>
-        ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Disclosure:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
+        ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Disclosure to consider, if it applies:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
+        ${rw.review_note ? `<div class="rewrite-disc">${esc(rw.review_note)}</div>` : ""}
       `;
       const copyBtn = $("copyRwBtn");
       if (copyBtn) {
         copyBtn.onclick = () => {
-          const full = rw.recommended_disclosure
-            ? `${rw.rewritten_text}\n\n${rw.recommended_disclosure}`
-            : rw.rewritten_text;
-          navigator.clipboard && navigator.clipboard.writeText(full);
+          navigator.clipboard && navigator.clipboard.writeText(rw.rewritten_text);
           copyBtn.textContent = "Copied ✓";
           setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
         };

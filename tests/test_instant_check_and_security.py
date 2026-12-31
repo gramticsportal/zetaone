@@ -103,3 +103,73 @@ def test_landing_and_legacy_routes_serve_html():
     r_legacy = client.get("/legacy")
     assert r_legacy.status_code == 200
     assert "Under Intelligence" in r_legacy.text
+
+
+def test_health_claims_vertical_clears_lawful_wellness_and_rewrites_violation():
+    client = TestClient(app)
+
+    clean = client.post(
+        "/api/v1/check/instant",
+        json={
+            "text": "Daily magnesium formula that supports healthy sleep and recovery.",
+            "platform": "meta",
+            "vertical": "health_claims",
+        },
+    )
+    assert clean.status_code == 200, clean.text
+    clean_data = clean.json()
+    assert clean_data["vertical"] == "health_claims"
+    assert clean_data["violations"] == []
+
+    bad = client.post(
+        "/api/v1/check/instant",
+        json={
+            "text": "Clinically proven to cure colds overnight — guaranteed results.",
+            "platform": "meta",
+            "vertical": "health_claims",
+        },
+    )
+    assert bad.status_code == 200, bad.text
+    bad_data = bad.json()
+    assert len(bad_data["violations"]) >= 1
+    rw = bad_data["suggested_rewrite"]
+    assert rw["changed"] is True
+    assert "cure" not in rw["rewritten_text"].lower() or "not intended" in rw["rewritten_text"].lower()
+    assert rw["recommended_disclosure"]
+
+
+def test_password_hash_and_jwt_roundtrip():
+    from zataone.services.account_service import (
+        create_access_token,
+        hash_password,
+        verify_access_token,
+        verify_password,
+    )
+
+    h = hash_password("super-secret-pass")
+    assert verify_password("super-secret-pass", h) is True
+    assert verify_password("wrong-pass", h) is False
+
+    uid, tid = uuid.uuid4(), uuid.uuid4()
+    tok = create_access_token(user_id=uid, tenant_id=tid, email="founder@gramtics.com", role="owner")
+    claims = verify_access_token(tok)
+    assert claims is not None
+    assert claims["sub"] == str(uid)
+    assert claims["tid"] == str(tid)
+    assert claims["email"] == "founder@gramtics.com"
+
+
+def test_stripe_webhook_signature_verification(monkeypatch):
+    import hashlib
+    import hmac
+    import time
+    from zataone.services.billing_service import verify_stripe_webhook_signature
+
+    secret = "whsec_test_12345"
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", secret)
+    payload = b'{"type":"checkout.session.completed"}'
+    ts = str(int(time.time()))
+    sig = hmac.new(secret.encode(), f"{ts}.".encode() + payload, hashlib.sha256).hexdigest()
+
+    assert verify_stripe_webhook_signature(payload, f"t={ts},v1={sig}") is True
+    assert verify_stripe_webhook_signature(payload, f"t={ts},v1=bad") is False

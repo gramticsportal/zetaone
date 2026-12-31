@@ -260,9 +260,20 @@ class InstantCheckRequest(BaseModel):
         None,
         description="Ad platform scope: all | meta | google | tiktok | linkedin | amazon | x | snapchat | pinterest | reddit | microsoft",
     )
+    vertical: str | None = Field(
+        "all",
+        description="Vertical focus: health_claims (Health, Wellness & Ad Claims — FTC/FDA) or all (all 11 categories)",
+    )
     jurisdiction: str | None = Field("US", description="Jurisdiction code (US, EU, UK, CA, AU)")
     source_url: str | None = Field(None, max_length=2048, description="Optional page or ad manager URL")
     include_virality: bool = Field(False, description="Include offline Virality Index heuristic")
+
+
+_VERTICAL_CATEGORIES: dict[str, set[str]] = {
+    "health_claims": {"health", "misleading"},
+    "health": {"health", "misleading"},
+    "wellness": {"health", "misleading"},
+}
 
 
 _instant_engine: Any = None
@@ -282,14 +293,15 @@ def _get_instant_hybrid_engine():
 
 
 def _instant_check_auth(
+    authorization: str | None = Header(None, alias="Authorization"),
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     x_tenant_id: str | None = Header(None, alias="X-Tenant-ID"),
 ) -> AuthContext:
     """
     Auth dependency for /check/instant.
 
-    Follows standard API-key auth by default. Set ZATAONE_PUBLIC_INSTANT_CHECK=1
-    to allow public landing-page demo checks without an API key while keeping
+    Follows standard Bearer / API-key auth by default. Set ZATAONE_PUBLIC_INSTANT_CHECK=1
+    to allow public landing-page demo checks without credentials while keeping
     /assets and /review-queue protected.
     """
     if os.environ.get("ZATAONE_PUBLIC_INSTANT_CHECK", "").strip().lower() in (
@@ -298,9 +310,11 @@ def _instant_check_auth(
         "yes",
         "on",
     ):
-        if not x_api_key:
+        if not x_api_key and not authorization:
             return AuthContext(tenant_id=None, api_key_id=None, authenticated=False)
-    return get_auth_context(x_api_key=x_api_key, x_tenant_id=x_tenant_id)
+    return get_auth_context(
+        authorization=authorization, x_api_key=x_api_key, x_tenant_id=x_tenant_id
+    )
 
 
 @router.post("/check/instant")
@@ -322,20 +336,46 @@ def post_check_instant(
         clause_matches_platform,
         normalize_platform,
     )
+    from zataone.services.rewrite_service import suggest_compliant_rewrite
     from zataone.services.verdict_service import VerdictService
 
     t0 = time.perf_counter()
     platform = normalize_platform(body.platform or x_platform or "all")
+    vertical = (body.vertical or "all").strip().lower()
+    allowed_categories = _VERTICAL_CATEGORIES.get(vertical)
     jurisdiction = _JR().normalize(body.jurisdiction or x_jurisdiction or "US")
     text = body.text.strip()
 
+    # Track monthly check usage for authenticated workspaces (best-effort if DB unavailable).
+    usage: dict[str, Any] | None = None
+    if auth.authenticated and auth.tenant_id is not None:
+        from zataone.services.billing_service import QuotaExceededError, record_check_usage
+
+        session = None
+        try:
+            session = get_session_factory()()
+            usage = record_check_usage(session, auth.tenant_id)
+            session.commit()
+        except QuotaExceededError as e:
+            if session:
+                session.rollback()
+            raise HTTPException(status_code=402, detail=str(e)) from e
+        except Exception:
+            if session:
+                session.rollback()
+        finally:
+            if session:
+                session.close()
+
     engine = _get_instant_hybrid_engine()
     active_rule_ids: set[str] | None = None
-    if platform != "all":
+    if platform != "all" or allowed_categories is not None:
         matched_rules: set[str] = set()
         for pack in engine._packs.values():
+            if allowed_categories is not None and pack.category_id not in allowed_categories:
+                continue
             cids = pack.clause_ids or []
-            if not cids or any(clause_matches_platform(str(c), platform) for c in cids):
+            if platform == "all" or not cids or any(clause_matches_platform(str(c), platform) for c in cids):
                 if pack.source_rule_ids:
                     matched_rules.update(str(r) for r in pack.source_rule_ids)
                 else:
@@ -349,6 +389,9 @@ def post_check_instant(
     for v in eval_result.violations:
         ev = dict(v.evidence_data or {})
         pack = engine._packs.get(str(ev.get("canonical_id") or ""))
+        cat_id = ev.get("category_id") or (pack.category_id if pack else None)
+        if allowed_categories is not None and cat_id and cat_id not in allowed_categories:
+            continue
         clause_ids = list(ev.get("clause_ids") or [])
         if platform != "all" and clause_ids:
             filtered_cids = [c for c in clause_ids if clause_matches_platform(str(c), platform)]
@@ -358,7 +401,7 @@ def post_check_instant(
             {
                 "rule_id": v.rule_id,
                 "canonical_id": ev.get("canonical_id") or v.rule_id,
-                "category_id": ev.get("category_id") or (pack.category_id if pack else None),
+                "category_id": cat_id,
                 "violation_type": v.violation_type,
                 "severity": (pack.severity.upper() if pack else "HIGH"),
                 "severity_score": float(v.severity or 0.7),
@@ -380,6 +423,7 @@ def post_check_instant(
     if not raw_violations and eval_result.semantic_review_recommended:
         status_str = "REVIEW_REQUIRED"
 
+    rewrite = suggest_compliant_rewrite(text, raw_violations, platform=platform)
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     out: dict[str, Any] = {
         "mode": "instant",
@@ -388,13 +432,17 @@ def post_check_instant(
         "verdict": verdict_bundle["verdict"],
         "risk_score": verdict_bundle["risk_score"],
         "platform": platform,
+        "vertical": vertical if allowed_categories is not None else "all",
         "jurisdiction": jurisdiction,
         "packs_evaluated": eval_result.packs_evaluated,
         "latency_ms": latency_ms,
         "semantic_review_recommended": eval_result.semantic_review_recommended,
         "violations": raw_violations,
         "fix_suggestions": verdict_bundle["fix_suggestions"],
+        "suggested_rewrite": rewrite,
     }
+    if usage is not None:
+        out["usage"] = usage
     if body.source_url:
         out["source_url"] = body.source_url
     if body.include_virality:
@@ -1483,5 +1531,147 @@ def get_asset_graph(
             "evidence": [_model_to_dict(e) for e in evidence],
             "verdict": verdict_dict,
         }
+    finally:
+        session.close()
+
+
+@router.get("/assets/{asset_id}/certificate")
+def get_asset_certificate(
+    asset_id: uuid.UUID = Path(..., description="Asset ID"),
+    format: Literal["json", "html"] = Query("json", description="json or printable html"),
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Export a tamper-evident Gramtics Compliance Certificate for an asset.
+
+    Includes asset hash, deterministic findings, clause citations, and any
+    authoritative human review decision recorded in ReviewLens.
+    """
+    import hashlib
+    from html import escape as html_esc
+
+    session = get_session_factory()()
+    try:
+        asset = _get_owned_asset(session, asset_id, auth.tenant_id)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Asset not found")
+
+        verdict = (
+            session.query(VerdictModel)
+            .filter(VerdictModel.asset_id == asset_id)
+            .order_by(VerdictModel.created_at.desc())
+            .first()
+        )
+        violations = (
+            session.query(ViolationModel).filter(ViolationModel.asset_id == asset_id).all()
+        )
+        decisions = ReviewService().decisions_for_asset(session, asset_id)
+        latest_decision = decisions[0] if decisions else None
+        verdict_res = dict(verdict.result) if verdict and verdict.result else {}
+        meta = verdict_res.get("metadata") or {}
+
+        payload = {
+            "certificate_version": "1.0",
+            "issuer": "Gramtics (ZataOne Compliance Engine)",
+            "issued_at": datetime.utcnow().isoformat() + "Z",
+            "asset_id": str(asset.id),
+            "asset_type": asset.type,
+            "content_hash": asset.content_hash,
+            "external_ref": asset.external_ref,
+            "created_at": asset.created_at.isoformat() if asset.created_at else None,
+            "review_state": asset.review_state,
+            "compliance_status": verdict_res.get("status") or asset.status,
+            "verdict": verdict_res.get("verdict"),
+            "risk_score": verdict_res.get("risk_score"),
+            "policy_pack": meta.get("policy_pack"),
+            "violations": [
+                {
+                    "rule_id": v.rule_id,
+                    "severity": v.severity,
+                    "clause_ids": (v.evidence_data or {}).get("clause_ids", []),
+                    "matched_term": (v.evidence_data or {}).get("matched_term")
+                    or (v.evidence_data or {}).get("matched_text"),
+                }
+                for v in violations
+            ],
+            "human_review": latest_decision,
+            "all_review_decisions": decisions,
+        }
+        canonical_json = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+        cert_hash = hashlib.sha256(canonical_json).hexdigest()
+        payload["verification_sha256"] = cert_hash
+        payload["certificate_id"] = f"GRM-{str(asset.id)[:8].upper()}-{cert_hash[:8].upper()}"
+
+        if format == "json":
+            return payload
+
+        status_label = (
+            (latest_decision.get("decision") or "").upper()
+            if latest_decision
+            else str(payload["compliance_status"] or "PENDING").upper()
+        )
+        v_rows = "".join(
+            f"<tr><td>{html_esc(str(v['rule_id']))}</td>"
+            f"<td>{html_esc(str(v['severity']))}</td>"
+            f"<td>{html_esc(', '.join(v['clause_ids']) or '—')}</td>"
+            f"<td>{html_esc(str(v['matched_term'] or '—'))}</td></tr>"
+            for v in payload["violations"]
+        ) or "<tr><td colspan='4'>No policy violations recorded.</td></tr>"
+
+        rev_html = (
+            f"<p><strong>Decision:</strong> {html_esc(str(latest_decision['decision']).upper())} "
+            f"by {html_esc(str(latest_decision['reviewer']))} "
+            f"on {html_esc(str(latest_decision.get('created_at', ''))[:19])}</p>"
+            f"<p><strong>Notes:</strong> {html_esc(str(latest_decision.get('reason') or '—'))}</p>"
+            if latest_decision
+            else "<p>No human sign-off recorded yet (automated engine verdict only).</p>"
+        )
+
+        html = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>Gramtics Compliance Certificate — {html_esc(payload['certificate_id'])}</title>
+<style>
+body{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;max-width:820px;margin:32px auto;padding:0 20px;color:#10201c;line-height:1.55}}
+.cert{{border:2px solid #0f6b5b;border-radius:16px;padding:32px;background:#fff}}
+.head{{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e2e8e5;padding-bottom:18px;margin-bottom:20px}}
+.brand{{font-weight:800;font-size:20px;color:#0f6b5b}}
+.badge{{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:13px;background:#e7f4f1;color:#0f6b5b}}
+.grid{{display:grid;grid-template-columns:160px 1fr;gap:8px 16px;font-size:13.5px;margin-bottom:20px}}
+.grid dt{{color:#566762;font-weight:600}}
+table{{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0 22px}}
+th,td{{text-align:left;padding:9px 10px;border-bottom:1px solid #e2e8e5}}
+th{{background:#f8faf9;color:#566762}}
+.hash{{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f8faf9;padding:10px 12px;border-radius:8px;word-break:break-all;border:1px solid #e2e8e5}}
+.actions{{margin-bottom:16px;display:flex;gap:10px}}
+.btn{{background:#0f6b5b;color:#fff;border:0;padding:8px 16px;border-radius:999px;font-weight:600;cursor:pointer}}
+@media print{{.actions{{display:none}}}}
+</style></head><body>
+<div class="actions"><button class="btn" onclick="window.print()">Print / Save PDF</button></div>
+<div class="cert">
+  <div class="head">
+    <div><div class="brand">Gramtics Compliance Certificate</div>
+      <div style="font-size:12.5px;color:#566762">Pre-publication ad compliance audit record</div></div>
+    <span class="badge">{html_esc(status_label)}</span>
+  </div>
+  <dl class="grid">
+    <dt>Certificate ID</dt><dd><strong>{html_esc(payload['certificate_id'])}</strong></dd>
+    <dt>Issued At (UTC)</dt><dd>{html_esc(payload['issued_at'])}</dd>
+    <dt>Asset ID</dt><dd>{html_esc(payload['asset_id'])}</dd>
+    <dt>Asset Type / Ref</dt><dd>{html_esc(str(payload['asset_type']))} · {html_esc(str(payload['external_ref'] or '—'))}</dd>
+    <dt>Content SHA-256</dt><dd style="font-family:monospace;font-size:12px">{html_esc(str(payload['content_hash'] or '—'))}</dd>
+    <dt>Engine Status / Risk</dt><dd>{html_esc(str(payload['compliance_status']))} (Risk {html_esc(str(payload['risk_score']))}/100)</dd>
+  </dl>
+  <h3 style="font-size:14px;margin-bottom:6px">Cited Policy Findings</h3>
+  <table><thead><tr><th>Rule</th><th>Severity</th><th>Clause IDs</th><th>Matched Phrase</th></tr></thead>
+  <tbody>{v_rows}</tbody></table>
+  <h3 style="font-size:14px;margin-bottom:6px">Human Review Sign-Off (ReviewLens)</h3>
+  {rev_html}
+  <h3 style="font-size:14px;margin:18px 0 6px">Verification Digest (SHA-256)</h3>
+  <div class="hash">{html_esc(cert_hash)}</div>
+  <p style="font-size:11.5px;color:#566762;margin-top:16px">
+    Generated by Gramtics (ZataOne Engine). This certificate documents automated policy evaluation and recorded human review decisions; it does not constitute formal legal representation.
+  </p>
+</div></body></html>"""
+        return Response(content=html, media_type="text/html; charset=utf-8")
     finally:
         session.close()

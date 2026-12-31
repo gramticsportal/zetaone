@@ -19,6 +19,7 @@ from zataone.models import (  # noqa: F401 - register all ORM models on Base.met
     ReviewDecision,
     Signal,
     Tenant,
+    User,
     Verdict,
     Violation,
     Webhook,

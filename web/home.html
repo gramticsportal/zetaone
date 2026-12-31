@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gramtics — Instant Ad Compliance Checker</title>
-  <meta name="description" content="Check ad copy and creatives for Meta, Google, TikTok, FTC, and FDA compliance before launch. Clear rule citations, browser extension, and team review." />
+  <title>Gramtics — Health &amp; Wellness Ad Compliance Checker</title>
+  <meta name="description" content="Instant FTC, FDA, Meta, Google, and TikTok compliance checks for health, wellness, and DTC ad teams. Exact citations, compliant rewrites, and audit certificates." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -623,9 +623,112 @@
     .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
     .foot-links a:hover { color: var(--text); }
 
+    /* Modal & Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .price-card.featured {
+      border-color: var(--brand);
+      box-shadow: 0 12px 30px rgba(15, 107, 91, 0.1);
+    }
+    .price-amt {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .price-amt span { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .price-list { list-style: none; display: grid; gap: 7px; font-size: 13.5px; color: var(--muted); flex: 1; margin: 6px 0 12px; }
+    .price-list li::before { content: "✓ "; color: var(--brand); font-weight: 700; }
+
+    .rewrite-card {
+      margin-top: 12px;
+      background: var(--ok-bg);
+      border: 1px solid rgba(21, 115, 71, 0.22);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .rewrite-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .rewrite-top strong { font-size: 13px; color: var(--ok); }
+    .copy-mini {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(21, 115, 71, 0.35);
+      background: #fff;
+      color: var(--ok);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-mini:hover { background: var(--ok); color: #fff; }
+    .rewrite-text { font-size: 14px; color: var(--text); font-weight: 500; margin-bottom: 6px; }
+    .rewrite-disc { font-size: 12px; color: var(--muted); }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(16, 32, 28, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: min(420px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(16, 32, 28, 0.22);
+    }
+    .modal-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .modal-tab {
+      flex: 1;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .modal-tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .mfield { margin-bottom: 12px; }
+    .mfield label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .mfield input {
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line-strong);
+      font: inherit; font-size: 14px; outline: none;
+    }
+    .mfield input:focus { border-color: var(--brand); }
+    .m-msg { font-size: 12.5px; margin-top: 10px; color: var(--bad); min-height: 18px; }
+    .m-msg.ok { color: var(--ok); }
+
     @media (max-width: 860px) {
       .nav-links { display: none; }
-      .grid-3, .ext-banner { grid-template-columns: 1fr; }
+      .grid-3, .ext-banner, .pricing-grid { grid-template-columns: 1fr; }
       .hero { padding: 40px 0 36px; }
       .ext-banner { padding: 24px; }
     }
@@ -642,28 +745,35 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#check">Live Check</a>
         <a href="#how">How it Works</a>
-        <a href="#extension">Chrome Extension</a>
+        <a href="#extension">Extension</a>
+        <a href="#pricing">Pricing</a>
         <a href="/ui/policylens.html" data-ui-rel="policylens.html">PolicyLens</a>
         <a href="/ui/reviewlens.html" data-ui-rel="reviewlens.html">ReviewLens</a>
         <a class="legacy-tab" href="/legacy" id="legacyTab" title="View the previous landing page to compare with the team">Previous UI</a>
       </nav>
 
       <div class="nav-actions">
+        <button type="button" class="btn btn-secondary" id="accountBtn">Sign in</button>
         <a class="btn btn-primary" href="/ui/policylens.html" data-ui-rel="policylens.html">Open PolicyLens</a>
-        <button class="icon-btn" id="gearBtn" title="API settings" aria-label="API settings">
+        <button class="icon-btn" id="gearBtn" title="Settings" aria-label="Settings">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 13.2a7.6 7.6 0 000-2.4l1.9-1.5-2-3.4-2.2.9a7.6 7.6 0 00-2.1-1.2L14.6 3h-4l-.4 2.6a7.6 7.6 0 00-2.1 1.2l-2.2-.9-2 3.4 1.9 1.5a7.6 7.6 0 000 2.4l-1.9 1.5 2 3.4 2.2-.9c.6.5 1.3.9 2.1 1.2l.4 2.6h4l.4-2.6c.8-.3 1.5-.7 2.1-1.2l2.2.9 2-3.4-1.9-1.5z"/>
           </svg>
         </button>
         <div class="pop" id="settingsPop">
-          <h4>Connection Settings</h4>
+          <h4>Workspace Settings</h4>
+          <label for="verticalSelect">Rule Focus (other verticals hidden by default)</label>
+          <select id="verticalSelect" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line-strong);font:inherit;font-size:13px;">
+            <option value="health_claims">Health, Wellness &amp; Ad Claims (Focused)</option>
+            <option value="all">All 11 Categories (Advanced)</option>
+          </select>
           <label for="apiBase">API Base URL (optional)</label>
           <input id="apiBase" placeholder="Same server by default" />
           <label for="apiKey">API Key (optional)</label>
           <input id="apiKey" type="password" placeholder="X-API-Key for authenticated APIs" />
           <div class="hint">
-            When served from Gramtics API, live instant checks work automatically. Leave blank to auto-detect, or set a custom backend URL.
+            Focused on US Health, Wellness &amp; Ad Claims (FTC, FDA, Meta, Google, TikTok). Switch scope above if you need other categories.
           </div>
         </div>
       </div>
@@ -672,10 +782,10 @@
 
   <main>
     <section class="hero wrap" id="check">
-      <div class="eyebrow">Ad Compliance · Meta · Google · TikTok · FTC &amp; FDA</div>
-      <h1>Check your ads before they get <span>rejected.</span></h1>
+      <div class="eyebrow">Health, Wellness &amp; DTC Ad Compliance · FTC · FDA · Meta · Google · TikTok</div>
+      <h1>Check your health &amp; wellness ads before they get <span>rejected.</span></h1>
       <p class="hero-sub">
-        Paste ad copy or upload an image. Gramtics flags risky claims in milliseconds, cites the exact rule, and routes edge cases to your team.
+        Paste ad copy or upload a creative. Gramtics flags risky FTC/FDA and platform claims in milliseconds, suggests a compliant rewrite, and creates an audit certificate.
       </p>
 
       <div class="checker">
@@ -685,11 +795,10 @@
             <button type="button" class="plat-btn" data-platform="meta">Meta</button>
             <button type="button" class="plat-btn" data-platform="google">Google</button>
             <button type="button" class="plat-btn" data-platform="tiktok">TikTok</button>
-            <button type="button" class="plat-btn" data-platform="linkedin">LinkedIn</button>
           </div>
           <span class="mode-pill" id="modePill">
             <span class="mode-dot" id="modeDot"></span>
-            <span id="modeText">Ready</span>
+            <span id="modeText">Health &amp; Claims</span>
           </span>
         </div>
 
@@ -697,7 +806,7 @@
           <textarea
             id="copyInput"
             rows="3"
-            placeholder="Paste your ad headline, primary text, or landing page claim…"
+            placeholder="Paste your supplement, skincare, wellness, or DTC ad headline and primary text…"
             aria-label="Ad copy to check"
           ></textarea>
           <div class="input-footer">
@@ -721,9 +830,9 @@
 
         <div class="examples">
           <span class="examples-label">Try an example:</span>
-          <button type="button" class="ex-chip" data-example="Clinically proven to cure colds overnight — guaranteed results.">Health claim</button>
-          <button type="button" class="ex-chip" data-example="0% APR forever with no credit check required.">Financial APR</button>
-          <button type="button" class="ex-chip" data-example="Recyclable packaging, available where facilities exist.">Qualified eco claim</button>
+          <button type="button" class="ex-chip" data-example="Clinically proven to cure colds overnight — guaranteed results.">Disease cure claim</button>
+          <button type="button" class="ex-chip" data-example="Guaranteed weight loss in 7 days — no diet, no exercise.">Weight-loss guarantee</button>
+          <button type="button" class="ex-chip" data-example="Daily magnesium formula that supports healthy sleep and recovery.">Clean wellness copy</button>
         </div>
 
         <div class="result" id="resultPanel" aria-live="polite"></div>
@@ -788,30 +897,83 @@
       </div>
     </section>
 
-    <section class="block wrap">
+    <section class="block wrap" id="pricing">
       <div class="section-head">
-        <h2>Everything your team needs in one workspace</h2>
-        <p>Start with an instant check, then scale to full creative review and API automation.</p>
+        <h2>Simple workspace pricing</h2>
+        <p>Start free with the Chrome extension. Upgrade when your team needs image review, sign-off queues, and compliance certificates.</p>
       </div>
-      <div class="grid-3">
-        <article class="card">
-          <h3>PolicyLens</h3>
-          <p>Full multimodal compliance workspace for text, images, PDFs, and audio with full evidence graphs.</p>
-          <a class="card-link" href="/ui/policylens.html" data-ui-rel="policylens.html">Open PolicyLens →</a>
+      <div class="pricing-grid">
+        <article class="price-card">
+          <h3>Starter</h3>
+          <div class="price-amt">$0 <span>/ mo</span></div>
+          <ul class="price-list">
+            <li>50 instant ad checks / month</li>
+            <li>Chrome Extension (Meta, Google, TikTok)</li>
+            <li>FTC &amp; FDA Health &amp; Claims rules</li>
+            <li>Suggested compliant rewrites</li>
+          </ul>
+          <button type="button" class="btn btn-secondary" data-plan="free">Start Free</button>
         </article>
-        <article class="card">
-          <h3>ReviewLens</h3>
-          <p>Human-in-the-loop approval queue for legal and compliance leads. Every decision is authoritative.</p>
-          <a class="card-link" href="/ui/reviewlens.html" data-ui-rel="reviewlens.html">Open ReviewLens →</a>
+        <article class="price-card featured">
+          <h3>Pro</h3>
+          <div class="price-amt">$99 <span>/ mo</span></div>
+          <ul class="price-list">
+            <li>1,000 ad &amp; image checks / month</li>
+            <li>PolicyLens full multimodal review</li>
+            <li>Compliant rewrite suggestions</li>
+            <li>Printable Compliance Certificates</li>
+          </ul>
+          <button type="button" class="btn btn-primary" data-plan="pro">Upgrade to Pro</button>
         </article>
-        <article class="card">
-          <h3>Developer API</h3>
-          <p>Plug sub-20ms instant checks or full multimodal pipeline endpoints directly into your ad ops stack.</p>
-          <a class="card-link" href="/docs">Explore OpenAPI Docs →</a>
+        <article class="price-card">
+          <h3>Agency / Team</h3>
+          <div class="price-amt">$349 <span>/ mo</span></div>
+          <ul class="price-list">
+            <li>10,000 checks / month</li>
+            <li>ReviewLens team sign-off queue</li>
+            <li>Multi-seat workspace &amp; API keys</li>
+            <li>Audit exports &amp; webhooks</li>
+          </ul>
+          <button type="button" class="btn btn-secondary" data-plan="team">Start Team Plan</button>
         </article>
       </div>
     </section>
   </main>
+
+  <div class="modal-bg" id="authModal" role="dialog" aria-modal="true" aria-label="Gramtics account">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong style="font-size:16px;" id="modalTitle">Sign in to Gramtics</strong>
+        <button type="button" class="icon-btn" id="closeModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-tabs" id="authTabs">
+        <button type="button" class="modal-tab active" data-tab="login">Sign in</button>
+        <button type="button" class="modal-tab" data-tab="signup">Create account</button>
+      </div>
+      <div id="signedInView" style="display:none;">
+        <p style="font-size:14px;margin-bottom:10px;">Signed in as <strong id="meEmail"></strong></p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;" id="mePlan"></p>
+        <div id="meApiKeyBox" style="display:none;background:var(--bg);padding:10px;border-radius:10px;font-size:12px;margin-bottom:14px;word-break:break-all;"></div>
+        <button type="button" class="btn btn-secondary" id="signOutBtn" style="width:100%;">Sign out</button>
+      </div>
+      <form id="authForm">
+        <div class="mfield" id="workspaceField" style="display:none;">
+          <label for="authWorkspace">Workspace / Agency name</label>
+          <input id="authWorkspace" placeholder="e.g. Acme Growth Agency" />
+        </div>
+        <div class="mfield">
+          <label for="authEmail">Work email</label>
+          <input id="authEmail" type="email" required placeholder="you@company.com" />
+        </div>
+        <div class="mfield">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" required minlength="8" placeholder="At least 8 characters" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="authSubmitBtn" style="width:100%;">Sign in</button>
+        <div class="m-msg" id="authMsg"></div>
+      </form>
+    </div>
+  </div>
 
   <footer>
     <div class="wrap foot-inner">
@@ -831,6 +993,9 @@
       const $ = (id) => document.getElementById(id);
       const LS_BASE = "gramtics_api_base";
       const LS_KEY = "gramtics_api_key";
+      const LS_TOKEN = "gramtics_access_token";
+      const LS_VERTICAL = "gramtics_vertical";
+      const LS_USER = "gramtics_user_email";
 
       // Support both FastAPI root (/) and direct static hosting (web/home.html)
       const isStatic = window.location.protocol === "file:" || window.location.pathname.endsWith(".html");
@@ -853,14 +1018,137 @@
       const modeText = $("modeText");
       const apiBaseInput = $("apiBase");
       const apiKeyInput = $("apiKey");
+      const verticalSelect = $("verticalSelect");
 
       let selectedPlatform = "all";
       let selectedFile = null;
+      let authMode = "login";
 
       apiBaseInput.value = localStorage.getItem(LS_BASE) || "";
       apiKeyInput.value = localStorage.getItem(LS_KEY) || "";
+      verticalSelect.value = localStorage.getItem(LS_VERTICAL) || "health_claims";
       apiBaseInput.addEventListener("change", () => localStorage.setItem(LS_BASE, apiBaseInput.value.trim()));
       apiKeyInput.addEventListener("change", () => localStorage.setItem(LS_KEY, apiKeyInput.value.trim()));
+      verticalSelect.addEventListener("change", () => localStorage.setItem(LS_VERTICAL, verticalSelect.value));
+
+      // Account modal & Stripe checkout wiring
+      function refreshAccountBtn() {
+        const email = localStorage.getItem(LS_USER);
+        const token = localStorage.getItem(LS_TOKEN);
+        if (email && token) {
+          $("accountBtn").textContent = email.split("@")[0];
+          $("signedInView").style.display = "block";
+          $("authForm").style.display = "none";
+          $("authTabs").style.display = "none";
+          $("meEmail").textContent = email;
+          $("modalTitle").textContent = "Your Gramtics Workspace";
+        } else {
+          $("accountBtn").textContent = "Sign in";
+          $("signedInView").style.display = "none";
+          $("authForm").style.display = "block";
+          $("authTabs").style.display = "flex";
+          $("modalTitle").textContent = authMode === "signup" ? "Create Gramtics Account" : "Sign in to Gramtics";
+        }
+      }
+      refreshAccountBtn();
+
+      function openAuthModal(mode) {
+        if (mode) {
+          authMode = mode;
+          $("authTabs").querySelectorAll(".modal-tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === mode));
+          $("workspaceField").style.display = mode === "signup" ? "block" : "none";
+          $("authSubmitBtn").textContent = mode === "signup" ? "Create free workspace" : "Sign in";
+        }
+        $("authMsg").textContent = "";
+        refreshAccountBtn();
+        $("authModal").classList.add("open");
+      }
+
+      $("accountBtn").addEventListener("click", () => openAuthModal("login"));
+      $("closeModal").addEventListener("click", () => $("authModal").classList.remove("open"));
+      $("authModal").addEventListener("click", (e) => {
+        if (e.target === $("authModal")) $("authModal").classList.remove("open");
+      });
+      $("authTabs").querySelectorAll(".modal-tab").forEach((tab) => {
+        tab.addEventListener("click", () => openAuthModal(tab.dataset.tab));
+      });
+
+      $("signOutBtn").addEventListener("click", () => {
+        localStorage.removeItem(LS_TOKEN);
+        localStorage.removeItem(LS_USER);
+        $("meApiKeyBox").style.display = "none";
+        refreshAccountBtn();
+      });
+
+      $("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const base = getApiBase();
+        const msg = $("authMsg");
+        msg.className = "m-msg";
+        if (!base) {
+          msg.textContent = "Connect a running Gramtics API URL in settings first.";
+          return;
+        }
+        const email = $("authEmail").value.trim();
+        const password = $("authPassword").value;
+        const endpoint = authMode === "signup" ? "/api/v1/auth/signup" : "/api/v1/auth/login";
+        const payload = authMode === "signup"
+          ? { email, password, workspace_name: $("authWorkspace").value.trim() || `${email.split("@")[0]}'s Workspace` }
+          : { email, password };
+        try {
+          const r = await fetch(base + endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            msg.textContent = data.detail || `Error (${r.status})`;
+            return;
+          }
+          localStorage.setItem(LS_TOKEN, data.access_token);
+          localStorage.setItem(LS_USER, data.user.email);
+          if (data.api_key) {
+            localStorage.setItem(LS_KEY, data.api_key);
+            apiKeyInput.value = data.api_key;
+            $("meApiKeyBox").style.display = "block";
+            $("meApiKeyBox").innerHTML = `<strong>Workspace API Key (saved for extension):</strong><br/><code>${esc(data.api_key)}</code>`;
+          }
+          if (data.workspace) {
+            $("mePlan").textContent = `Plan: ${(data.workspace.plan || "free").toUpperCase()} · ${data.workspace.monthly_checks_used || 0}/${data.workspace.monthly_check_limit || 50} monthly checks`;
+          }
+          refreshAccountBtn();
+        } catch (_err) {
+          msg.textContent = "Could not reach Gramtics API. Check your server connection.";
+        }
+      });
+
+      document.querySelectorAll("[data-plan]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const plan = btn.dataset.plan;
+          const token = localStorage.getItem(LS_TOKEN);
+          if (plan === "free" || !token) {
+            openAuthModal("signup");
+            return;
+          }
+          const base = getApiBase();
+          try {
+            const r = await fetch(base + "/api/v1/billing/checkout", {
+              method: "POST",
+              headers: buildHeaders(true),
+              body: JSON.stringify({ plan_id: plan }),
+            });
+            const data = await r.json().catch(() => ({}));
+            if (r.ok && data.checkout_url) {
+              window.location.href = data.checkout_url;
+            } else {
+              alert(data.detail || "Stripe checkout is not configured yet.");
+            }
+          } catch (_err) {
+            alert("Could not start checkout — ensure Gramtics API is running.");
+          }
+        });
+      });
 
       $("gearBtn").addEventListener("click", (e) => {
         e.stopPropagation();
@@ -923,8 +1211,10 @@
 
       function buildHeaders(json = false) {
         const h = { "X-Platform": selectedPlatform };
+        const token = (localStorage.getItem(LS_TOKEN) || "").trim();
         const key = (apiKeyInput.value || "").trim();
-        if (key) h["X-API-Key"] = key;
+        if (token) h["Authorization"] = `Bearer ${token}`;
+        else if (key) h["X-API-Key"] = key;
         if (json) h["Content-Type"] = "application/json";
         return h;
       }
@@ -992,12 +1282,28 @@
           }
         }
         const qualifiedEco = t.includes("recyclable") && t.includes("where facilities exist");
+        let rewritten = text;
+        if (hits.length) {
+          rewritten = text
+            .replace(/\bclinically\s+proven\s+to\s+cure\b/gi, "formulated to support daily wellness alongside")
+            .replace(/\bguaranteed\s+weight\s+loss\b/gi, "supports weight management alongside diet and exercise*")
+            .replace(/\bguaranteed\s+results\b/gi, "designed to support your goals (individual results vary)")
+            .replace(/\bno\s+diet,?\s+no\s+exercise\b/gi, "as part of a balanced routine")
+            .replace(/\bovernight\b/gi, "with consistent daily use");
+        }
         return {
           compliance_status: hits.length ? hits[0].status || "NON_COMPLIANT" : "COMPLIANT",
           risk_score: hits.length ? Math.max(...hits.map((h) => (h.severity === "HIGH" ? 80 : 50))) : 0,
           latency_ms: 1.2,
           platform: selectedPlatform,
           violations: hits,
+          suggested_rewrite: hits.length
+            ? {
+                rewritten_text: rewritten,
+                changed: rewritten !== text,
+                recommended_disclosure: "These statements have not been evaluated by the FDA. Individual results vary.",
+              }
+            : null,
           qualified_term: qualifiedEco ? "available where facilities exist" : null,
           live: false,
         };
@@ -1055,6 +1361,21 @@
         const policyHref = isStatic ? "policylens.html" : "/ui/policylens.html";
         const reviewHref = isStatic ? "reviewlens.html" : "/ui/reviewlens.html";
 
+        const rw = data.suggested_rewrite;
+        const rewriteHtml =
+          rw && violations.length && rw.rewritten_text
+            ? `
+            <div class="rewrite-card">
+              <div class="rewrite-top">
+                <strong>Suggested Compliant Rewrite</strong>
+                <button type="button" class="copy-mini" id="copyRewriteBtn">Copy rewrite</button>
+              </div>
+              <div class="rewrite-text" id="rewriteText">${esc(rw.rewritten_text)}</div>
+              ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Add disclosure:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
+            </div>
+          `
+            : "";
+
         resultPanel.innerHTML = `
           <div class="res-header">
             <span class="status-badge ${badgeClass}">${badgeLabel}</span>
@@ -1068,9 +1389,10 @@
             ${highlightText(inputText || "(Image creative)", matchedTerms, !violations.length)}
           </div>
           <div class="findings">${findingsHtml}</div>
+          ${rewriteHtml}
           <div class="res-actions">
             <span style="color:var(--muted);">
-              ${data.live ? "Live Gramtics Engine" : "Offline Demo Mode (connect API in settings for full 54-pack engine)"}
+              ${data.live ? "Live Gramtics Engine · Health & Claims" : "Demo Mode (start Gramtics API for full live engine)"}
             </span>
             <div class="res-links">
               <a href="${policyHref}">Full check in PolicyLens →</a>
@@ -1078,6 +1400,17 @@
             </div>
           </div>
         `;
+        const copyBtn = $("copyRewriteBtn");
+        if (copyBtn && rw) {
+          copyBtn.addEventListener("click", () => {
+            const full = rw.recommended_disclosure
+              ? `${rw.rewritten_text}\n\n${rw.recommended_disclosure}`
+              : rw.rewritten_text;
+            navigator.clipboard && navigator.clipboard.writeText(full);
+            copyBtn.textContent = "Copied ✓";
+            setTimeout(() => { copyBtn.textContent = "Copy rewrite"; }, 1600);
+          });
+        }
         resultPanel.classList.add("show");
       }
 
@@ -1126,6 +1459,7 @@
               body: JSON.stringify({
                 text,
                 platform: selectedPlatform,
+                vertical: verticalSelect.value || "health_claims",
                 jurisdiction: "US",
               }),
             });

@@ -1,14 +1,14 @@
-# zataone request authentication
+# zataone request authentication (Bearer JWT + X-API-Key)
 
 from __future__ import annotations
 
 import os
 import uuid
 from dataclasses import dataclass
-from typing import Any
 
 from fastapi import Header, HTTPException, status
 
+from zataone.services.account_service import verify_access_token
 from zataone.services.api_key_service import APIKeyService
 from zataone.storage.database import get_session_factory
 
@@ -31,27 +31,67 @@ def _auth_enabled() -> bool:
 @dataclass
 class AuthContext:
     """Resolved auth state injected into route handlers."""
+
     tenant_id: uuid.UUID | None
     api_key_id: uuid.UUID | None
     authenticated: bool
+    user_id: uuid.UUID | None = None
+    email: str | None = None
+    role: str | None = None
 
 
 _svc = APIKeyService()
 
 
+def _parse_bearer_header(authorization: str | None) -> AuthContext | None:
+    if not authorization:
+        return None
+    parts = authorization.strip().split(None, 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    claims = verify_access_token(parts[1])
+    if claims is None:
+        return None
+    try:
+        return AuthContext(
+            tenant_id=uuid.UUID(str(claims["tid"])),
+            api_key_id=None,
+            authenticated=True,
+            user_id=uuid.UUID(str(claims["sub"])),
+            email=claims.get("email"),
+            role=claims.get("role"),
+        )
+    except (KeyError, ValueError):
+        return None
+
+
 def get_auth_context(
+    authorization: str | None = Header(None, alias="Authorization"),
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     x_tenant_id: str | None = Header(None, alias="X-Tenant-ID"),
 ) -> AuthContext:
     """
-    FastAPI dependency. Validates X-API-Key when auth is enabled.
+    FastAPI dependency. Accepts either:
+      - Authorization: Bearer <workspace_jwt> (web app / Chrome extension sign-in)
+      - X-API-Key: <raw_api_key> (programmatic API / enterprise integrations)
 
-    When auth is disabled (local dev): passes through using X-Tenant-ID header,
-    so existing callers and the PolicyLens UI keep working unchanged.
-
-    Raises 401 if auth is enabled and the key is missing or invalid.
+    When auth is disabled (local dev): still honors valid Bearer tokens if provided,
+    otherwise passes through using optional X-Tenant-ID header.
     """
-    if not _auth_enabled():
+    # 1. Bearer token always takes precedence when present.
+    if authorization and authorization.strip().lower().startswith("bearer "):
+        ctx = _parse_bearer_header(authorization)
+        if ctx is not None:
+            return ctx
+        if _auth_enabled():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired bearer token.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    # 2. Local dev passthrough when auth is not enforced and no API key was supplied.
+    if not _auth_enabled() and not x_api_key:
         tid: uuid.UUID | None = None
         if x_tenant_id:
             try:
@@ -63,8 +103,8 @@ def get_auth_context(
     if not x_api_key:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing X-API-Key header.",
-            headers={"WWW-Authenticate": "ApiKey"},
+            detail="Missing Authorization Bearer token or X-API-Key header.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     session = get_session_factory()()

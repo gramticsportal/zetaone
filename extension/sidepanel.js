@@ -40,10 +40,11 @@
   }
 
   async function loadSettings() {
-    const res = await chrome.storage.local.get(["gramtics_api_base", "gramtics_api_key"]);
+    const res = await chrome.storage.local.get(["gramtics_api_base", "gramtics_api_key", "gramtics_vertical"]);
     currentApiBase = (res.gramtics_api_base || DEFAULT_API_BASE).trim().replace(/\/+$/, "");
     $("apiBaseInput").value = currentApiBase;
     $("apiKeyInput").value = res.gramtics_api_key || "";
+    $("verticalInput").value = res.gramtics_vertical || "health_claims";
     $("openReviewLink").href = `${currentApiBase}/ui/reviewlens.html`;
   }
 
@@ -118,6 +119,33 @@
         .join("");
     }
 
+    const rwBox = $("rewriteBox");
+    const rw = data.suggested_rewrite;
+    if (rw && violations.length && rw.rewritten_text) {
+      rwBox.hidden = false;
+      rwBox.innerHTML = `
+        <div class="rewrite-head">
+          <strong>Suggested Compliant Rewrite</strong>
+          <button type="button" class="copy-btn" id="copyRwBtn">Copy</button>
+        </div>
+        <div class="rewrite-text">${esc(rw.rewritten_text)}</div>
+        ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Disclosure:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
+      `;
+      const copyBtn = $("copyRwBtn");
+      if (copyBtn) {
+        copyBtn.onclick = () => {
+          const full = rw.recommended_disclosure
+            ? `${rw.rewritten_text}\n\n${rw.recommended_disclosure}`
+            : rw.rewritten_text;
+          navigator.clipboard && navigator.clipboard.writeText(full);
+          copyBtn.textContent = "Copied ✓";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+        };
+      }
+    } else {
+      rwBox.hidden = true;
+    }
+
     const vBox = $("viralityBox");
     if (data.virality_index) {
       const v = data.virality_index;
@@ -176,7 +204,12 @@
   $("saveSettingsBtn").addEventListener("click", async () => {
     const apiBase = $("apiBaseInput").value.trim().replace(/\/+$/, "") || DEFAULT_API_BASE;
     const apiKey = $("apiKeyInput").value.trim();
-    await chrome.storage.local.set({ gramtics_api_base: apiBase, gramtics_api_key: apiKey });
+    const vertical = $("verticalInput").value || "health_claims";
+    await chrome.storage.local.set({
+      gramtics_api_base: apiBase,
+      gramtics_api_key: apiKey,
+      gramtics_vertical: vertical,
+    });
     currentApiBase = apiBase;
     $("openReviewLink").href = `${currentApiBase}/ui/reviewlens.html`;
     $("connStatus").textContent = "Saved";

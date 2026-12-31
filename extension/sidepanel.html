@@ -20,6 +20,13 @@
 
   <section class="settings" id="settingsPanel" hidden>
     <div class="field">
+      <label for="verticalInput">Rule Focus</label>
+      <select id="verticalInput" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--line);font:inherit;font-size:12.5px;">
+        <option value="health_claims">Health, Wellness &amp; Ad Claims (Default)</option>
+        <option value="all">All 11 Categories (Advanced)</option>
+      </select>
+    </div>
+    <div class="field">
       <label for="apiBaseInput">Gramtics API URL</label>
       <input id="apiBaseInput" type="url" placeholder="http://127.0.0.1:8000" />
     </div>
@@ -76,6 +83,8 @@
       </div>
 
       <div class="findings" id="findingsList"></div>
+
+      <div class="rewrite-box" id="rewriteBox" hidden></div>
 
       <div class="virality-box" id="viralityBox" hidden></div>
 

@@ -5,27 +5,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="PolicyLens: visual compliance review with overlays and optional advisory LLM" />
-    <title>PolicyLens — Under Intelligence</title>
+    <title>PolicyLens — Gramtics</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
     <style>
         :root {
-            --pl-primary: #5b6ee8;
-            --pl-primary-dark: #4a57c4;
-            --pl-bg: #f0f2f8;
+            --pl-primary: #0f6b5b;
+            --pl-primary-dark: #0b5649;
+            --pl-bg: #f8faf9;
             --pl-card: #ffffff;
-            --pl-border: #e4e7ef;
-            --pl-text: #1a1d26;
-            --pl-muted: #5c6370;
-            --pl-green: #1e7e34;
-            --pl-green-bg: #e8f5ec;
+            --pl-border: #e2e8e5;
+            --pl-text: #10201c;
+            --pl-muted: #566762;
+            --pl-green: #157347;
+            --pl-green-bg: #eaf7f0;
             --pl-yellow: #9a6700;
-            --pl-yellow-bg: #fff8e6;
-            --pl-red: #b02a37;
-            --pl-red-bg: #fdecef;
-            --pl-radius: 12px;
-            --pl-shadow: 0 2px 12px rgba(26, 29, 38, 0.08);
+            --pl-yellow-bg: #fff6e0;
+            --pl-red: #c0352b;
+            --pl-red-bg: #fdeeed;
+            --pl-radius: 16px;
+            --pl-shadow: 0 10px 28px rgba(16, 32, 28, 0.05);
             --pl-transition: 0.18s ease;
         }
         body {
@@ -313,46 +313,46 @@
             .verdict-value { font-size: 1.15rem; }
         }
 
-        /* Public chrome — dark shell, light work surface. Result/verdict colors unchanged. */
+        /* Gramtics unified chrome — light surface, emerald brand. */
         .pl-nav {
             position: sticky; top: 0; z-index: 20;
-            backdrop-filter: blur(16px);
-            background: rgba(11,13,16,.9);
-            border-bottom: 1px solid rgba(255,255,255,.1);
+            backdrop-filter: blur(14px);
+            background: rgba(248, 250, 249, 0.92);
+            border-bottom: 1px solid var(--pl-border);
         }
         .pl-nav-inner {
             width: min(1180px, calc(100% - 40px)); margin: 0 auto;
             display: flex; align-items: center; justify-content: space-between;
-            padding: 14px 0; gap: 16px;
+            height: 64px; gap: 16px;
         }
-        .pl-brand { display: flex; align-items: center; gap: 10px; color: #f2f3f1; font-weight: 600; letter-spacing: -.02em; text-decoration: none; }
+        .pl-brand { display: flex; align-items: center; gap: 10px; color: var(--pl-text); font-weight: 800; font-size: 17px; letter-spacing: -.02em; text-decoration: none; }
         .pl-mark {
-            width: 28px; height: 28px; border-radius: 9px; background: #2e6b64;
-            display: grid; place-items: center; font-family: "Instrument Serif", serif; font-size: 16px; color: #fff;
+            width: 30px; height: 30px; border-radius: 9px; background: #0f6b5b;
+            display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff;
         }
-        .pl-nav-links { display: flex; gap: 18px; font-size: 14px; color: #8b939e; }
-        .pl-nav-links a { color: inherit; text-decoration: none; }
-        .pl-nav-links a:hover, .pl-nav-links a.on { color: #f2f3f1; }
-        html, body.pl-public { max-width: none; margin: 0; padding: 0; background: #0b0d10; color: #f2f3f1; font-family: "DM Sans", system-ui, sans-serif; }
+        .pl-nav-links { display: flex; gap: 6px; font-size: 14px; font-weight: 500; color: var(--pl-muted); }
+        .pl-nav-links a { color: inherit; text-decoration: none; padding: 7px 12px; border-radius: 999px; }
+        .pl-nav-links a:hover, .pl-nav-links a.on { background: #e7f4f1; color: #0f6b5b; font-weight: 600; }
+        html, body.pl-public { max-width: none; margin: 0; padding: 0; background: var(--pl-bg); color: var(--pl-text); font-family: "DM Sans", system-ui, sans-serif; }
         body.pl-public .container {
-            width: min(1180px, calc(100% - 40px)); margin: 28px auto 48px;
+            width: min(1180px, calc(100% - 40px)); margin: 24px auto 48px;
             background: #fff; color: var(--pl-text);
-            border-radius: 18px; box-shadow: none; border: 1px solid rgba(255,255,255,.08);
+            border-radius: 16px; box-shadow: var(--pl-shadow); border: 1px solid var(--pl-border);
         }
         body.pl-public h1 {
-            font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(32px, 5vw, 44px);
-            color: #0b0d10; text-align: left; letter-spacing: -.03em; margin: 0 0 8px;
+            font-weight: 800; font-size: 28px;
+            color: var(--pl-text); text-align: left; letter-spacing: -.025em; margin: 0 0 6px;
         }
         body.pl-public .subtitle { text-align: left; color: var(--pl-muted); max-width: 640px; }
         body.pl-public .dev-drawer {
-            margin: 16px 0 8px; border: 1px solid var(--pl-border); border-radius: 10px; padding: 4px 12px 10px;
-            background: #f7f8fa;
+            margin: 16px 0 8px; border: 1px solid var(--pl-border); border-radius: 12px; padding: 6px 14px 12px;
+            background: var(--pl-bg);
         }
-        body.pl-public .dev-drawer summary { color: var(--pl-muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-        body.pl-public button#analyzeBtn { background: #0b0d10; border-radius: 999px; }
-        body.pl-public button#analyzeBtn:hover { background: #1a1e24; }
-        body.pl-public .upload-area:hover { border-color: #2e6b64; background: #f4faf8; }
-        body.pl-public .upload-area.dragover { border-color: #2e6b64; background: #eaf6f3; }
+        body.pl-public .dev-drawer summary { color: var(--pl-muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+        body.pl-public button#analyzeBtn { background: #0f6b5b; border-radius: 999px; }
+        body.pl-public button#analyzeBtn:hover { background: #0b5649; }
+        body.pl-public .upload-area:hover { border-color: #0f6b5b; background: #f4faf8; }
+        body.pl-public .upload-area.dragover { border-color: #0f6b5b; background: #e7f4f1; }
         @media (max-width: 640px) {
             .pl-nav-inner { flex-wrap: wrap; }
             .pl-nav-links { width: 100%; }
@@ -362,18 +362,19 @@
 <body class="pl-public">
     <header class="pl-nav">
         <div class="pl-nav-inner">
-            <a class="pl-brand" href="/"><span class="pl-mark">U</span> Under Intelligence</a>
+            <a class="pl-brand" href="/"><span class="pl-mark">G</span> Gramtics</a>
             <nav class="pl-nav-links">
-                <a href="/">Home</a>
+                <a href="/">Live Check</a>
                 <a class="on" href="/ui/policylens.html">PolicyLens</a>
                 <a href="/ui/reviewlens.html">ReviewLens</a>
+                <a href="/legacy">Previous UI</a>
                 <a href="/docs">API</a>
             </nav>
         </div>
     </header>
     <div class="container">
         <h1>PolicyLens</h1>
-        <p class="subtitle">Paste ad copy or drop a creative. The matcher cites the clause, the quote, and the trigger.</p>
+        <p class="subtitle">Full multimodal compliance check for Health, Wellness &amp; DTC creatives — images, copy, and PDFs with exact rule citations.</p>
 
         <div class="row-modes">
             <label><input type="radio" name="mode" value="image" checked /> Image</label>

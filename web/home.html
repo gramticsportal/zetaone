@@ -1128,7 +1128,8 @@
         [/guarantee/i, "Unrealistic outcome", "remove the guarantee"],
         [/\bin (just |only |under )?\d+ (hour|day|week|month)|overnight|instant/i, "Unrealistic outcome", "remove the timeframe"],
         [/proven|clinical|stud(y|ies)/i, "Unsubstantiated claim", "cite the study or remove it"],
-        [/\b(cure|heal|treat|reverse)/i, "Disease claim", "remove the medical claim"],
+        [/\bfda\b/i, "FDA approval claim", "remove it unless the FDA approved this product for this use"],
+        [/\b(cure|heal|treat|reverse|eliminate|gets? rid of)/i, "Disease claim", "remove the medical claim"],
         [/weight|\bfat\b/i, "Weight-loss claim", "back it up or remove it"],
         [/\bfree\b/i, "Unclear offer", "state the full terms"],
       ];

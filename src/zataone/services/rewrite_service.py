@@ -12,7 +12,9 @@ from typing import Any
 
 _BENEFIT = "[add a claim you can prove]"
 _AILMENT = (
-    r"(?:cancer|diabetes|arthritis|colds?|disease|illness|anxiety|depression|acne|eczema|psoriasis|insomnia)"
+    r"(?:(?:your|my|the|all|any|common|chronic|severe|seasonal)\s+){0,2}"
+    r"(?:cancer|diabetes|arthritis|colds?|flu|disease|illness|anxiety|depression|acne|eczema|psoriasis|insomnia"
+    r"|asthma|allergies|migraines?|infections?|hypertension|high\s+blood\s+pressure|alzheimer'?s|dementia)"
 )
 _TIMEFRAME = r"in\s+(?:just\s+|only\s+|under\s+)?\d+\s+(?:hours?|days?|weeks?|months?)"
 _TIMEFRAME_RE = re.compile(_TIMEFRAME, re.IGNORECASE)
@@ -20,7 +22,7 @@ _TIMEFRAME_RE = re.compile(_TIMEFRAME, re.IGNORECASE)
 # Ordered replacements: (regex, replacement, note). Replacement is "" or a [prompt].
 _REWRITE_RULES: list[tuple[re.Pattern[str], str, str]] = [
     (
-        re.compile(rf"\b(?:clinically\s+proven\s+to\s+)?(?:cures?|heals?|eliminates?)\s+{_AILMENT}\b", re.IGNORECASE),
+        re.compile(rf"\b(?:clinically\s+proven\s+to\s+)?(?:cures?|heals?|reverses?|eliminates?|gets?\s+rid\s+of)\s+{_AILMENT}\b", re.IGNORECASE),
         _BENEFIT,
         "Removed a disease-treatment claim (FTC/FDA).",
     ),

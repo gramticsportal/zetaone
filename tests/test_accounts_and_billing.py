@@ -162,6 +162,36 @@ def test_suggested_ad_is_not_itself_rejected(copy):
     assert again["violations"] == [], draft
 
 
+@pytest.mark.parametrize(
+    "copy,phrase",
+    [
+        ("Clinically proven to cure colds overnight.", "cure colds"),
+        ("Our serum heals acne. Shop now.", "heals acne"),
+        ("Gets rid of your seasonal allergies!", "Gets rid of your seasonal allergies"),
+        ("Lose weight with our FDA approved pill", "FDA approved"),
+        ("FDA-approved supplement for daily use.", "FDA-approved"),
+    ],
+)
+def test_cure_and_fda_claims_are_flagged(copy, phrase):
+    found = TestClient(app).post("/check/instant", json={"text": copy, "vertical": "health_claims"}).json()
+    assert phrase in {v["matched_text"] for v in found["violations"]}
+    assert phrase.lower() not in found["suggested_rewrite"]["rewritten_text"].lower()
+
+
+@pytest.mark.parametrize(
+    "copy",
+    [
+        "Ask for our FDA approved option when prescribed by a licensed professional.",
+        "Hand-cured meats, served cold.",
+        "Healthy treats for cold days.",
+    ],
+)
+def test_cure_and_fda_rules_ignore_lawful_copy(copy):
+    found = TestClient(app).post("/check/instant", json={"text": copy, "vertical": "health_claims"}).json()
+    hits = [v for v in found["violations"] if v["canonical_id"] == "health.disease_cure_treatment_claims"]
+    assert hits == []
+
+
 def test_rewrite_rules_never_assert_new_facts():
     from zataone.services.rewrite_service import _REWRITE_RULES
 

@@ -32,6 +32,7 @@ entities:
           pattern: {type: string, required: true}
           confidence: {type: float, required: false}
           note: {type: string, required: false}
+          ignore_context: {type: bool, required: false}  # run even when requires_context is not met
       requires_context:
         type: object
         required: false

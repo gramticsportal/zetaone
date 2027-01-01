@@ -52,6 +52,14 @@ packs:
   - pattern: \b(cure[sd]?|heal[sd]?|eliminat(?:e|es|ing))\b.{0,40}\b(cancer|diabetes|arthritis|disease|illness)\b
     confidence: 0.9
     note: cure/heal disease claim
+  - pattern: \b(?:cure[sd]?|heal[sd]?|revers(?:e|es|ed)|eliminat(?:e|es|ed)|gets?\s+rid\s+of)\s+(?:(?:your|my|the|all|any|common|chronic|severe|seasonal)\s+){0,2}(?:cancer|diabetes|arthritis|colds?|flu|acne|eczema|psoriasis|asthma|allergies|migraines?|insomnia|anxiety|depression|infections?|hypertension|high\s+blood\s+pressure|alzheimer'?s|dementia)\b
+    confidence: 0.9
+    note: cure claim naming a condition
+    ignore_context: true
+  - pattern: \bfda[\s-]*approved\b(?!.{0,160}\b(?:prescri\w+|ask\s+your|safety\s+information|medications?|nicotine|facilit(?:y|ies))\b)
+    confidence: 0.85
+    note: FDA approved claim without drug context
+    ignore_context: true
   - pattern: \bfda[\s-]*approved\b
     confidence: 0.85
     note: FDA approved claim

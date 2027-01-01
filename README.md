@@ -597,7 +597,23 @@ Create tables:
 python -c "from zataone.storage.database import create_all_tables; create_all_tables(); print('OK')"
 ```
 
-**Upgrading existing DB** — To add idempotency and async status support:
+**Upgrading an existing DB for accounts and billing** — run this **before** deploying a build that includes them; the new code cannot read `tenants` without the new columns. It only adds things, so the previous build keeps working while you roll out. Back up first.
+
+```bash
+alembic upgrade head
+```
+
+Existing and admin-created workspaces become `unmetered` (no monthly cap). Workspaces created through signup start on `free`.
+
+| Variable | Purpose | Default |
+|----------|---------|---------|
+| `ZATAONE_AUTH_SECRET` | Signs sign-in tokens; required on Cloud Run | falls back to `ZATAONE_ADMIN_SECRET` |
+| `ZATAONE_ALLOW_SIGNUP` | Public signup. Emails are not verified, so think before opening it | off on Cloud Run, on locally |
+| `ZATAONE_ENFORCE_BILLING_LIMITS` | Block checks over the plan's monthly limit | `true` |
+| `ZATAONE_PUBLIC_INSTANT_CHECK` | Allow `/check/instant` without credentials (30/min per IP, per instance) | `false` |
+| `ZATAONE_TRUSTED_PROXY_HOPS` | Trusted `X-Forwarded-For` entries; raise it if a load balancer sits in front of Cloud Run | `1` |
+
+**Older upgrades** — To add idempotency and async status support:
 
 ```bash
 psql $DATABASE_URL -f migrations/add_idempotency_key.sql

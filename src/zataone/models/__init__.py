@@ -11,9 +11,11 @@ from zataone.models.violation import Violation
 from zataone.models.audit import AuditEvent
 from zataone.models.webhook import Webhook
 from zataone.models.review_decision import ReviewDecision
+from zataone.models.user import User
 
 __all__ = [
     "Tenant",
+    "User",
     "APIKey",
     "Asset",
     "Signal",

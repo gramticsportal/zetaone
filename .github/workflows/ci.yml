@@ -9,6 +9,14 @@ on:
 jobs:
   test-and-validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,6 +44,9 @@ jobs:
         run: python ontology/benchmark/run_retrieval_tests.py
 
       - name: Run unit test suite
+        env:
+          # Schema upgrade and billing tests only; the other database tests read DATABASE_URL.
+          ZATAONE_TEST_PG_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
         run: pytest -q -m "not integration" --tb=short
 
       - name: Validate Chrome extension manifest

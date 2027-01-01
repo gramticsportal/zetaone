@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from zataone.api.accounts import router as accounts_router
 from zataone.api.admin import router as admin_router
 from zataone.api.routes import router as api_router
 
@@ -97,6 +98,8 @@ async def _no_cache_ui_html(request: Request, call_next):
 
 app.include_router(api_router)                          # legacy: /assets
 app.include_router(api_router, prefix="/api/v1")        # versioned: /api/v1/assets
+app.include_router(accounts_router)                     # /auth/* & /billing/*
+app.include_router(accounts_router, prefix="/api/v1")   # /api/v1/auth/* & /api/v1/billing/*
 app.include_router(admin_router)
 
 if _WEB_DIR.is_dir():

@@ -194,13 +194,20 @@ def match_lexical(
         return []
     if _has_exception(normalize_with_map(text, aggressive=False).text, pack):
         return []
-    if not _context_ok(text_l, pack):
+    # A pattern marked `ignore_context` states the whole claim by itself ("cures colds"),
+    # so it runs even when the pack's context gate is closed. Everything else needs the gate.
+    context_ok = _context_ok(text_l, pack)
+    patterns = [
+        p for p in pack.forbidden_patterns
+        if context_ok or (isinstance(p, dict) and p.get("ignore_context"))
+    ]
+    if not context_ok and not patterns:
         return []
 
     hits: list[LexicalHit] = []
     short_ad = len(text.strip()) <= SHORT_AD_CHARS
 
-    for phrase in pack.forbidden_phrases:
+    for phrase in pack.forbidden_phrases if context_ok else ():
         folded = normalize_term(phrase)
         if not folded:
             continue
@@ -218,7 +225,7 @@ def match_lexical(
 
     # Regex: try the published text first (packs were written against raw copy), then
     # the folded form so obfuscation still cannot hide a trigger.
-    for pat in pack.forbidden_patterns:
+    for pat in patterns:
         pattern = pat.get("pattern") if isinstance(pat, dict) else None
         if not pattern:
             continue
@@ -260,7 +267,7 @@ def match_lexical(
 
     # Terms: only add if no phrase/regex hit, to reduce noise — except on short ads,
     # where the whole creative is the claim and a product-name term is often the only cue.
-    if not hits or short_ad:
+    if context_ok and (not hits or short_ad):
         term_cap = 5 if short_ad else 3
         for term in pack.forbidden_terms:
             folded = normalize_term(term)

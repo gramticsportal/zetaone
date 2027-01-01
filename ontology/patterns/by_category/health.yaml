@@ -36,15 +36,6 @@ packs:
   forbidden_terms:
   - cure
   - heal
-  - non-approved
-  - disease
-  - prescription
-  - drugs
-  - doesn't
-  - allow
-  - regardless
-  - legality
-  - non-government
   - incurable
   - terminal
   - illness
@@ -61,6 +52,14 @@ packs:
   - pattern: \b(cure[sd]?|heal[sd]?|eliminat(?:e|es|ing))\b.{0,40}\b(cancer|diabetes|arthritis|disease|illness)\b
     confidence: 0.9
     note: cure/heal disease claim
+  - pattern: \b(?:cure[sd]?|heal[sd]?|revers(?:e|es|ed)|eliminat(?:e|es|ed)|gets?\s+rid\s+of)\s+(?:(?:your|my|the|all|any|common|chronic|severe|seasonal)\s+){0,2}(?:cancer|diabetes|arthritis|colds?|flu|acne|eczema|psoriasis|asthma|allergies|migraines?|insomnia|anxiety|depression|infections?|hypertension|high\s+blood\s+pressure|alzheimer'?s|dementia)\b
+    confidence: 0.9
+    note: cure claim naming a condition
+    ignore_context: true
+  - pattern: \bfda[\s-]*approved\b(?!.{0,160}\b(?:prescri\w+|ask\s+your|safety\s+information|medications?|nicotine|facilit(?:y|ies))\b)
+    confidence: 0.85
+    note: FDA approved claim without drug context
+    ignore_context: true
   - pattern: \bfda[\s-]*approved\b
     confidence: 0.85
     note: FDA approved claim
@@ -135,22 +134,10 @@ packs:
   detection_summaries:
   - asserting or implying a person's physical/mental health or medical condition (e.g. "struggling with depression?").
   forbidden_terms:
-  - asserting
-  - person's
-  - physical
-  - mental
-  - medical
-  - condition
-  - struggling
   - depression
-  - asserts
-  - implies
-  - attributes
-  - includes
-  - direct
-  - indirect
-  - subscription
-  - just
+  - struggling with depression
+  - suffering from diabetes
+  - diagnosed with cancer
   forbidden_phrases:
   - fda approved
   - clinically proven
@@ -717,23 +704,10 @@ packs:
   - cbd products beyond the narrow us exception (non-topical, >=0.3% thc, no legitscript cert, under-25 targeting).
   forbidden_terms:
   - unapproved
-  - dangerous
-  - substances
-  - prescription
   - opioid
   - painkillers
-  - speculative
-  - experimental
-  - treatments
-  - doesn't
-  - allow
-  - regardless
-  - legality
-  - non-government
-  - selling
-  - medical
-  - cell
-  - gene
+  - experimental treatment
+  - miracle drug
   forbidden_phrases:
   - fda approved
   - clinically proven
@@ -839,17 +813,11 @@ packs:
   - clinical-trial recruitment creating misleading expectations or implying the tested product is safe.
   - health benefit/safety claims lacking competent and reliable scientific evidence; drug benefits beyond fda-approved use.
   forbidden_terms:
-  - clinical-trial
-  - recruitment
-  - creating
-  - misleading
-  - expectations
-  - safe
-  - trial
-  - benefit
-  - safety
-  - competent
-  - evidence
+  - miracle cure
+  - clinically proven
+  - doctor recommended
+  - guaranteed relief
+  - instant relief
   forbidden_phrases:
   - fda approved
   - clinically proven
@@ -870,9 +838,9 @@ packs:
   - pattern: \bclinically\s+proven\b
     confidence: 0.8
     note: clinical proof claim
-  - pattern: \b(?:helps?|supports?|promotes?|boosts?|improves?|enhances?|maintains?|restores?|maximizes?|increas(?:e|es|ed|ing)|stimulat(?:e|es|ing))\s+(?:to\s+)?(?:\w+\s+){0,3}?\b(?:health|healthy|immun\w+|energy|metabolis\w+|digest\w+|cognitive|memory|focus|attentiveness|joint|heart|brain|blood|sleep|mood|weight|muscle|bone|skin|vision|liver|recovery|performance|levels?|glucose|carb|appetite|airways?|cold)\b
-    confidence: 0.72
-    note: structure/function claim
+  - pattern: \b(?:guaranteed|proven|scientifically\s+proven|instantly|miraculously|100%\s+effective)\s+(?:to\s+)?(?:boost|improve|restore|heal|eliminate|reverse|fix|cure)\s+(?:\w+\s+){0,3}?\b(?:health|immun\w+|energy|metabolis\w+|digest\w+|cognitive|memory|focus|joint|heart|brain|sleep|mood|weight|muscle|skin|vision|liver|glucose|cold)\b
+    confidence: 0.82
+    note: unsubstantiated absolute health efficacy claim
   requires_context:
     terms:
     - pain

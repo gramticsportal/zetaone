@@ -53,10 +53,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 async function getConfig() {
-  const res = await chrome.storage.local.get(["gramtics_api_base", "gramtics_api_key"]);
+  const res = await chrome.storage.local.get(["gramtics_api_base", "gramtics_api_key", "gramtics_vertical"]);
   return {
     apiBase: (res.gramtics_api_base || DEFAULT_API_BASE).trim().replace(/\/+$/, ""),
     apiKey: (res.gramtics_api_key || "").trim(),
+    vertical: (res.gramtics_vertical || "health_claims").trim(),
   };
 }
 
@@ -80,6 +81,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           body: JSON.stringify({
             text: msg.text,
             platform: msg.platform || "all",
+            vertical: msg.vertical || cfg.vertical || "health_claims",
             jurisdiction: msg.jurisdiction || "US",
             source_url: msg.sourceUrl || null,
             include_virality: !!msg.includeVirality,

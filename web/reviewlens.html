@@ -1,139 +1,224 @@
 <!DOCTYPE html>
-<!-- Zataone ReviewLens — human review queue & decision recording -->
+<!-- Gramtics ReviewLens — human compliance sign-off & audit certificates -->
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="ReviewLens: human review queue for borderline compliance verdicts" />
-    <title>Zataone ReviewLens</title>
+    <meta name="description" content="Gramtics ReviewLens: human compliance sign-off queue and exportable audit certificates" />
+    <title>ReviewLens — Gramtics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
     <style>
         :root {
-            --pl-primary: #5b6ee8;
-            --pl-primary-dark: #4a57c4;
-            --pl-bg: #f0f2f8;
-            --pl-card: #ffffff;
-            --pl-border: #e4e7ef;
-            --pl-text: #1a1d26;
-            --pl-muted: #5c6370;
-            --pl-green: #1e7e34;
-            --pl-green-bg: #e8f5ec;
-            --pl-yellow: #9a6700;
-            --pl-yellow-bg: #fff8e6;
-            --pl-red: #b02a37;
-            --pl-red-bg: #fdecef;
-            --pl-radius: 12px;
-            --pl-shadow: 0 2px 12px rgba(26, 29, 38, 0.08);
+            --brand: #0f6b5b;
+            --brand-hover: #0b5649;
+            --brand-soft: #e7f4f1;
+            --bg: #f8faf9;
+            --card: #ffffff;
+            --border: #e2e8e5;
+            --text: #10201c;
+            --muted: #566762;
+            --green: #157347;
+            --green-bg: #eaf7f0;
+            --yellow: #9a6700;
+            --yellow-bg: #fff6e0;
+            --red: #c0352b;
+            --red-bg: #fdeeed;
+            --radius: 16px;
         }
+        * { box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-            max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px;
-            background: var(--pl-bg); color: var(--pl-text); line-height: 1.5;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
         }
-        .container { background: var(--pl-card); padding: 28px 32px; border-radius: var(--pl-radius); box-shadow: var(--pl-shadow); }
-        h1 { color: var(--pl-primary); text-align: center; margin-bottom: 4px; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
-        .subtitle { text-align: center; color: var(--pl-muted); margin-bottom: 20px; font-size: 0.95rem; }
-        .topbar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 18px; }
-        .topbar .field { flex: 1 1 260px; }
-        label { display: block; font-weight: 600; color: #333; font-size: 12px; margin-bottom: 3px; }
-        input[type="text"], textarea, select {
-            width: 100%; box-sizing: border-box; padding: 9px 10px;
-            border: 1px solid #ddd; border-radius: 6px; font-size: 14px; background: #fff;
+        .nav {
+            position: sticky; top: 0; z-index: 20;
+            background: rgba(248, 250, 249, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
         }
-        textarea { min-height: 64px; resize: vertical; }
+        .nav-inner {
+            max-width: 1220px; margin: 0 auto; padding: 0 20px; height: 64px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text);
+            font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 17px; letter-spacing: -0.02em;
+        }
+        .mark {
+            width: 30px; height: 30px; border-radius: 9px; background: var(--brand); color: #fff;
+            display: grid; place-items: center; font-size: 15px; font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 500; }
+        .nav-links a {
+            text-decoration: none; color: var(--muted); padding: 7px 12px; border-radius: 999px;
+        }
+        .nav-links a:hover, .nav-links a.on { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+        .wrap { max-width: 1220px; margin: 24px auto 48px; padding: 0 20px; }
+        .container {
+            background: var(--card); padding: 26px 28px; border-radius: var(--radius);
+            border: 1px solid var(--border); box-shadow: 0 10px 28px rgba(16, 32, 28, 0.05);
+        }
+        .head-row {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        h1 {
+            margin: 0 0 4px; font-family: "Plus Jakarta Sans", sans-serif; font-size: 26px;
+            font-weight: 800; letter-spacing: -0.025em;
+        }
+        .subtitle { margin: 0; color: var(--muted); font-size: 14.5px; }
+        .topbar {
+            display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 18px;
+            padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+        }
+        .topbar .field { flex: 1 1 220px; }
+        label { display: block; font-weight: 600; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+        input[type="text"], input[type="password"], textarea, select {
+            width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+            border-radius: 10px; font: inherit; font-size: 13.5px; background: #fff; color: var(--text); outline: none;
+        }
+        input:focus, textarea:focus { border-color: var(--brand); }
+        textarea { min-height: 70px; resize: vertical; }
         button {
-            padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
-            cursor: pointer; background: var(--pl-primary); color: #fff; transition: background .18s ease;
+            padding: 9px 16px; border: 1px solid transparent; border-radius: 999px; font: inherit;
+            font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--brand); color: #fff;
+            transition: all .15s ease;
         }
-        button:hover { background: var(--pl-primary-dark); }
-        button:disabled { background: #ccc; cursor: not-allowed; }
+        button:hover { background: var(--brand-hover); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-ghost { background: #fff; color: var(--text); border-color: var(--border); }
+        .btn-ghost:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+        details.conn { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px; background: var(--bg); }
+        details.conn summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+        .conn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
         .grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
-        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-        .panel { background: #fff; border: 1px solid var(--pl-border); border-radius: 10px; padding: 14px; }
-        .panel h2 { margin: 0 0 10px 0; font-size: 15px; color: #222; }
+        @media (max-width: 900px) { .grid, .conn-grid { grid-template-columns: 1fr; } }
+        .panel { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+        .panel h2 { margin: 0 0 12px 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .queue-item {
-            border: 1px solid var(--pl-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+            border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px; margin-bottom: 8px;
             cursor: pointer; transition: border-color .15s ease, background .15s ease;
         }
-        .queue-item:hover { border-color: var(--pl-primary); background: #f7f8ff; }
-        .queue-item.active { border-color: var(--pl-primary); background: #eef0ff; }
-        .queue-item .qid { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--pl-muted); }
-        .queue-item .qmeta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-        .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-        .pill.red { color: var(--pl-red); background: var(--pl-red-bg); }
-        .pill.yellow { color: var(--pl-yellow); background: var(--pl-yellow-bg); }
-        .pill.green { color: var(--pl-green); background: var(--pl-green-bg); }
-        .pill.gray { color: var(--pl-muted); background: #eef0f4; }
-        .media-stage { border: 1px solid var(--pl-border); border-radius: 10px; overflow: hidden; background: #fafafa; text-align: center; }
-        .media-stage img { max-width: 100%; max-height: 420px; display: block; margin: 0 auto; }
+        .queue-item:hover { border-color: var(--brand); background: var(--bg); }
+        .queue-item.active { border-color: var(--brand); background: var(--brand-soft); }
+        .queue-item .qid { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--muted); }
+        .queue-item .qmeta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .pill.red { color: var(--red); background: var(--red-bg); }
+        .pill.yellow { color: var(--yellow); background: var(--yellow-bg); }
+        .pill.green { color: var(--green); background: var(--green-bg); }
+        .pill.gray { color: var(--muted); background: #eef2f0; }
+        .media-stage { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); text-align: center; }
+        .media-stage img { max-width: 100%; max-height: 400px; display: block; margin: 0 auto; }
         .media-stage audio { width: 100%; padding: 16px; }
-        .media-stage pre { text-align: left; padding: 14px; margin: 0; white-space: pre-wrap; font-size: 13px; max-height: 320px; overflow: auto; }
+        .media-stage pre { text-align: left; padding: 14px; margin: 0; white-space: pre-wrap; font-size: 13.5px; max-height: 300px; overflow: auto; font-family: inherit; }
         .violation {
-            border: 1px solid var(--pl-border); border-left: 4px solid var(--pl-red); border-radius: 6px;
-            padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
+            border: 1px solid var(--border); border-left: 4px solid var(--red); border-radius: 10px;
+            padding: 10px 12px; margin-bottom: 8px; font-size: 13px; background: var(--bg);
         }
         .violation .vrule { font-weight: 700; }
-        .violation .vfp { margin-top: 6px; font-size: 12px; color: var(--pl-muted); display: flex; align-items: center; gap: 6px; }
+        .violation .vfp { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
         .violation .vfp input { width: auto; }
-        .decisions { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
-        .decisions button { flex: 1 1 120px; }
-        .btn-approve { background: var(--pl-green); }
-        .btn-approve:hover { background: #17632a; }
-        .btn-reject { background: var(--pl-red); }
-        .btn-reject:hover { background: #8f202b; }
-        .btn-changes { background: var(--pl-yellow); }
+        .decisions { display: flex; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+        .decisions button { flex: 1 1 130px; }
+        .btn-approve { background: var(--green); }
+        .btn-approve:hover { background: #115e39; }
+        .btn-reject { background: var(--red); }
+        .btn-reject:hover { background: #9c2921; }
+        .btn-changes { background: var(--yellow); }
         .btn-changes:hover { background: #7c5300; }
-        .advisory { background: #f7f8ff; border: 1px solid #dfe3ff; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
-        .muted { color: var(--pl-muted); font-size: 12.5px; }
-        .msg { padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 13.5px; display: none; }
-        .msg.ok { display: block; color: var(--pl-green); background: var(--pl-green-bg); }
-        .msg.err { display: block; color: var(--pl-red); background: var(--pl-red-bg); }
-        .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; margin-top: 8px; }
-        .kv dt { color: var(--pl-muted); }
+        .cert-bar {
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+            padding: 12px 14px; margin: 14px 0; background: var(--brand-soft);
+            border: 1px solid rgba(15, 107, 91, 0.22); border-radius: 12px;
+        }
+        .cert-bar span { font-size: 13px; font-weight: 600; color: var(--brand); flex: 1; }
+        .advisory { background: var(--brand-soft); border: 1px solid rgba(15, 107, 91, 0.2); border-radius: 10px; padding: 11px 13px; font-size: 13px; margin-top: 12px; }
+        .muted { color: var(--muted); font-size: 12.5px; }
+        .msg { padding: 10px 12px; border-radius: 10px; margin-top: 10px; font-size: 13.5px; display: none; }
+        .msg.ok { display: block; color: var(--green); background: var(--green-bg); }
+        .msg.err { display: block; color: var(--red); background: var(--red-bg); }
+        .kv { display: grid; grid-template-columns: 120px 1fr; gap: 4px 12px; font-size: 13px; margin-top: 12px; }
+        .kv dt { color: var(--muted); font-weight: 600; }
         .kv dd { margin: 0; word-break: break-all; }
-        .history-item { border-top: 1px solid var(--pl-border); padding: 8px 0; font-size: 13px; }
-        .footer-link { text-align: center; margin-top: 16px; font-size: 13px; }
-        .footer-link a { color: var(--pl-primary); }
+        .history-item { border-top: 1px solid var(--border); padding: 9px 0; font-size: 13px; }
     </style>
 </head>
 <body>
+<header class="nav">
+    <div class="nav-inner">
+        <a class="brand" href="/" data-root-rel="home.html"><span class="mark">G</span> Gramtics</a>
+        <nav class="nav-links">
+            <a href="/" data-root-rel="home.html">Live Check</a>
+            <a href="/ui/policylens.html" data-ui-rel="policylens.html">PolicyLens</a>
+            <a class="on" href="/ui/reviewlens.html" data-ui-rel="reviewlens.html">ReviewLens</a>
+            <a href="/legacy" data-legacy-rel="home-legacy.html">Previous UI</a>
+        </nav>
+    </div>
+</header>
+
+<div class="wrap">
 <div class="container">
-    <h1>ReviewLens</h1>
-    <p class="subtitle">Human review queue — decisions recorded here are authoritative and become label data.</p>
+    <div class="head-row">
+        <div>
+            <h1>ReviewLens</h1>
+            <p class="subtitle">Human compliance sign-off queue. Record authoritative decisions and export timestamped Compliance Certificates.</p>
+        </div>
+        <button id="refreshBtn" type="button">Refresh queue</button>
+    </div>
 
     <div class="topbar">
         <div class="field">
-            <label for="apiBase">API base URL</label>
-            <input type="text" id="apiBase" placeholder="http://127.0.0.1:8000" />
-        </div>
-        <div class="field">
             <label for="reviewer">Reviewer (name or email)</label>
-            <input type="text" id="reviewer" placeholder="you@company.com" />
-        </div>
-        <div>
-            <button id="refreshBtn" type="button">Refresh queue</button>
+            <input type="text" id="reviewer" placeholder="compliance@agency.com" />
         </div>
     </div>
 
+    <details class="conn">
+        <summary>Connection &amp; Auth settings</summary>
+        <div class="conn-grid">
+            <div>
+                <label for="apiBase">API base URL</label>
+                <input type="text" id="apiBase" placeholder="Same server by default" />
+            </div>
+            <div>
+                <label for="apiKey">API Key (optional if signed in)</label>
+                <input type="password" id="apiKey" placeholder="X-API-Key" />
+            </div>
+        </div>
+    </details>
+
     <div class="grid">
         <div class="panel">
-            <h2>Queue <span id="queueCount" class="pill gray"></span></h2>
-            <div id="queueList"><p class="muted">Set the API base URL and refresh.</p></div>
+            <h2>Review Queue <span id="queueCount" class="pill gray">0</span></h2>
+            <div id="queueList"><p class="muted">Click Refresh queue to load pending creatives.</p></div>
         </div>
 
         <div class="panel" id="casePanel" style="display:none">
-            <h2>Case <span id="caseId" class="qid"></span></h2>
+            <h2><span>Creative Case</span> <span id="caseId" class="qid"></span></h2>
 
             <div class="media-stage" id="mediaStage"><p class="muted" style="padding:20px">No media</p></div>
 
             <dl class="kv" id="caseMeta"></dl>
 
+            <div class="cert-bar">
+                <span>Compliance Certificate (Audit Proof)</span>
+                <button type="button" class="btn-ghost" id="certHtmlBtn">Open Printable PDF / HTML</button>
+                <button type="button" class="btn-ghost" id="certJsonBtn">Download JSON</button>
+            </div>
+
             <div id="advisoryBox" class="advisory" style="display:none"></div>
 
-            <h2 style="margin-top:16px">Violations <span class="muted">(mark false positives — this trains the rules)</span></h2>
+            <h2 style="margin-top:16px">Violations <span class="muted">(mark false positives to improve rules)</span></h2>
             <div id="violationList"><p class="muted">None recorded.</p></div>
 
-            <label for="reason" style="margin-top:12px">Reason / notes</label>
-            <textarea id="reason" placeholder="Why this decision? Required context for audit and appeals."></textarea>
+            <label for="reason" style="margin-top:12px">Sign-off notes (included on certificate)</label>
+            <textarea id="reason" placeholder="Document why this ad was approved, rejected, or sent back for edits."></textarea>
 
             <div class="decisions">
                 <button class="btn-approve" type="button" onclick="submitDecision('approved')">Approve</button>
@@ -143,30 +228,51 @@
             <div id="msg" class="msg"></div>
 
             <div id="historyBox" style="display:none">
-                <h2 style="margin-top:14px">Previous decisions</h2>
+                <h2 style="margin-top:16px">Decision History</h2>
                 <div id="historyList"></div>
             </div>
         </div>
     </div>
-
-    <p class="footer-link">Submit new creatives in <a href="policylens.html">PolicyLens</a></p>
+</div>
 </div>
 
 <script>
 (function () {
-    var saved = localStorage.getItem("zataone_api_base") || "http://127.0.0.1:8000";
+    var isStatic = window.location.protocol === "file:" || window.location.pathname.endsWith("reviewlens.html");
+    if (isStatic && window.location.protocol === "file:") {
+        document.querySelectorAll("[data-root-rel]").forEach(function (a) { a.setAttribute("href", a.getAttribute("data-root-rel")); });
+        document.querySelectorAll("[data-ui-rel]").forEach(function (a) { a.setAttribute("href", a.getAttribute("data-ui-rel")); });
+        document.querySelectorAll("[data-legacy-rel]").forEach(function (a) { a.setAttribute("href", a.getAttribute("data-legacy-rel")); });
+    }
+    var defaultBase = (window.location.protocol === "http:" || window.location.protocol === "https:")
+        ? window.location.origin : "http://127.0.0.1:8000";
+    var saved = localStorage.getItem("gramtics_api_base") || localStorage.getItem("zataone_api_base") || defaultBase;
     document.getElementById("apiBase").value = saved;
-    var savedRev = localStorage.getItem("zataone_reviewer") || "";
-    document.getElementById("reviewer").value = savedRev;
+    document.getElementById("apiKey").value = localStorage.getItem("gramtics_api_key") || "";
+    document.getElementById("reviewer").value =
+        localStorage.getItem("gramtics_user_email") || localStorage.getItem("zataone_reviewer") || "";
 })();
 
-var currentAsset = null;   // full GET /assets/{id} payload
+var currentAsset = null;
 var currentQueueItem = null;
 
 function apiBase() {
     var v = document.getElementById("apiBase").value.trim().replace(/\/+$/, "");
-    localStorage.setItem("zataone_api_base", v);
+    if (!v && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+        v = window.location.origin;
+    }
+    localStorage.setItem("gramtics_api_base", v);
     return v;
+}
+function authHeaders(json) {
+    var h = {};
+    var token = (localStorage.getItem("gramtics_access_token") || "").trim();
+    var key = document.getElementById("apiKey").value.trim();
+    localStorage.setItem("gramtics_api_key", key);
+    if (token) h["Authorization"] = "Bearer " + token;
+    else if (key) h["X-API-Key"] = key;
+    if (json) h["Content-Type"] = "application/json";
+    return h;
 }
 function reviewerName() {
     var v = document.getElementById("reviewer").value.trim();
@@ -181,7 +287,7 @@ function esc(s) {
 }
 function verdictPill(v) {
     if (!v) return '<span class="pill gray">no verdict</span>';
-    var cls = v === "likely_rejected" ? "red" : (v === "likely_approved" ? "green" : "yellow");
+    var cls = /reject|non_compliant/i.test(v) ? "red" : (/approv|compliant/i.test(v) ? "green" : "yellow");
     return '<span class="pill ' + cls + '">' + esc(v) + "</span>";
 }
 
@@ -189,12 +295,12 @@ async function loadQueue() {
     var list = el("queueList");
     list.innerHTML = '<p class="muted">Loading…</p>';
     try {
-        var r = await fetch(apiBase() + "/review-queue?limit=100");
+        var r = await fetch(apiBase() + "/api/v1/review-queue?limit=100", { headers: authHeaders(false) });
         if (!r.ok) throw new Error("HTTP " + r.status);
         var data = await r.json();
         el("queueCount").textContent = data.count;
         if (!data.items.length) {
-            list.innerHTML = '<p class="muted">Queue is empty — nothing needs review.</p>';
+            list.innerHTML = '<p class="muted">Queue is empty — no creatives waiting for sign-off.</p>';
             return;
         }
         list.innerHTML = "";
@@ -202,8 +308,6 @@ async function loadQueue() {
             var div = document.createElement("div");
             div.className = "queue-item";
             div.id = "q-" + item.asset_id;
-            var degraded = item.degraded_extractors && Object.keys(item.degraded_extractors).length
-                ? '<span class="pill red">degraded</span>' : "";
             var rules = (item.rule_ids || []).slice(0, 3).map(function (rid) {
                 return '<span class="pill gray">' + esc(rid) + "</span>";
             }).join("");
@@ -212,7 +316,7 @@ async function loadQueue() {
                 (item.external_ref ? " · " + esc(item.external_ref) : "") + "</div>" +
                 '<div class="qmeta">' + verdictPill(item.verdict) +
                 '<span class="pill gray">risk ' + esc(item.risk_score == null ? "?" : item.risk_score) + "</span>" +
-                degraded + rules + "</div>";
+                rules + "</div>";
             div.onclick = function () { openCase(item); };
             list.appendChild(div);
         });
@@ -238,7 +342,7 @@ async function openCase(item) {
     renderMedia(item);
 
     try {
-        var r = await fetch(apiBase() + "/assets/" + item.asset_id);
+        var r = await fetch(apiBase() + "/api/v1/assets/" + item.asset_id, { headers: authHeaders(false) });
         if (!r.ok) throw new Error("HTTP " + r.status);
         currentAsset = await r.json();
     } catch (e) {
@@ -251,17 +355,10 @@ async function openCase(item) {
     var kv = [
         ["Verdict", currentAsset.display_verdict || currentAsset.verdict || "—"],
         ["Compliance", currentAsset.compliance_status || "—"],
-        ["Risk score", currentAsset.risk_score != null ? currentAsset.risk_score : "—"],
-        ["Authority", currentAsset.verdict_authority || "—"],
-        ["Pipeline", currentAsset.pipeline_mode || "—"],
-        ["Policy pack", (meta.policy_pack && meta.policy_pack.id) || "—"],
-        ["Pack hash", (meta.policy_pack && meta.policy_pack.content_hash)
-            ? meta.policy_pack.content_hash.slice(0, 12) + "…" : "—"],
+        ["Risk score", currentAsset.risk_score != null ? currentAsset.risk_score + "/100" : "—"],
+        ["Review state", currentAsset.review_state || "pending_review"],
+        ["Policy pack", (meta.policy_pack && meta.policy_pack.id) || "US Health & Claims"],
     ];
-    if (currentAsset.parent_asset_id) kv.push(["Revision of", currentAsset.parent_asset_id]);
-    if (meta.degraded_extractors && Object.keys(meta.degraded_extractors).length) {
-        kv.push(["Degraded", Object.keys(meta.degraded_extractors).join(", ")]);
-    }
     el("caseMeta").innerHTML = kv.map(function (pair) {
         return "<dt>" + esc(pair[0]) + "</dt><dd>" + esc(pair[1]) + "</dd>";
     }).join("");
@@ -271,7 +368,7 @@ async function openCase(item) {
     if (rv && (rv.summary || rv.rationale)) {
         el("advisoryBox").style.display = "";
         el("advisoryBox").innerHTML =
-            "<strong>LLM advisory (context only — not authoritative):</strong><br>" +
+            "<strong>Advisory summary (context only):</strong><br>" +
             esc(rv.summary || "") + (rv.rationale ? "<br><span class='muted'>" + esc(rv.rationale) + "</span>" : "");
     }
 
@@ -281,7 +378,7 @@ async function openCase(item) {
 
 function renderMedia(item) {
     var stage = el("mediaStage");
-    var url = apiBase() + "/assets/" + item.asset_id + "/media";
+    var url = apiBase() + "/api/v1/assets/" + item.asset_id + "/media";
     if (!item.has_media && !(currentAsset && currentAsset.media_url)) {
         stage.innerHTML = '<p class="muted" style="padding:20px">No stored media for this asset.</p>';
         return;
@@ -292,7 +389,8 @@ function renderMedia(item) {
         stage.innerHTML = '<audio controls src="' + url + '"></audio>';
     } else {
         stage.innerHTML = '<pre id="textMedia">Loading…</pre>';
-        fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)); })
+        fetch(url, { headers: authHeaders(false) })
+            .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)); })
             .then(function (t) { el("textMedia").textContent = t; })
             .catch(function () { stage.innerHTML = '<p class="muted" style="padding:20px">Media unavailable.</p>'; });
     }
@@ -301,12 +399,12 @@ function renderMedia(item) {
 function renderViolations(violations) {
     var box = el("violationList");
     if (!violations.length) {
-        box.innerHTML = '<p class="muted">No violations recorded — queued by risk band, advisory authority, or degraded extraction.</p>';
+        box.innerHTML = '<p class="muted">No rule violations recorded.</p>';
         return;
     }
     box.innerHTML = "";
     violations.forEach(function (v, i) {
-        var rule = v.rule_id || (v.evidence_data && v.evidence_data.rule_id) || "unknown_rule";
+        var rule = v.rule_id || (v.evidence_data && v.evidence_data.rule_id) || "policy_rule";
         var sev = v.severity || (v.evidence_data && v.evidence_data.severity) || "";
         var desc = v.description || (v.evidence_data && (v.evidence_data.matched_term || v.evidence_data.description)) || "";
         var div = document.createElement("div");
@@ -317,14 +415,14 @@ function renderViolations(violations) {
             (desc ? '<div class="muted">' + esc(typeof desc === "string" ? desc : JSON.stringify(desc)) + "</div>" : "") +
             '<div class="vfp"><input type="checkbox" id="fp-' + i + '" data-rule="' + esc(rule) +
             '" data-vid="' + esc(v.violation_id || v.id || "") + '"><label for="fp-' + i +
-            '" style="display:inline;font-weight:400">False positive — rule fired incorrectly</label></div>';
+            '" style="display:inline;font-weight:400;margin:0">False positive — rule fired incorrectly</label></div>';
         box.appendChild(div);
     });
 }
 
 async function loadHistory(assetId) {
     try {
-        var r = await fetch(apiBase() + "/assets/" + assetId + "/reviews");
+        var r = await fetch(apiBase() + "/api/v1/assets/" + assetId + "/reviews", { headers: authHeaders(false) });
         if (!r.ok) return;
         var data = await r.json();
         if (!data.items.length) return;
@@ -334,7 +432,7 @@ async function loadHistory(assetId) {
                 esc(d.reviewer) + " · " + esc((d.created_at || "").slice(0, 19)) +
                 (d.reason ? '<div class="muted">' + esc(d.reason) + "</div>" : "") + "</div>";
         }).join("");
-    } catch (e) { /* history is optional */ }
+    } catch (e) {}
 }
 
 async function submitDecision(decision) {
@@ -363,21 +461,53 @@ async function submitDecision(decision) {
         source: "human_review",
     };
     try {
-        var r = await fetch(apiBase() + "/assets/" + currentQueueItem.asset_id + "/review", {
+        var r = await fetch(apiBase() + "/api/v1/assets/" + currentQueueItem.asset_id + "/review", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders(true),
             body: JSON.stringify(body),
         });
         var data = await r.json();
         if (!r.ok) throw new Error(data.detail || ("HTTP " + r.status));
         msg.className = "msg ok";
-        msg.textContent = "Recorded: " + decision + " → " + (data.review_state || "final");
+        msg.textContent = "Recorded: " + decision + " → " + (data.review_state || "final") + ". You can now export the Compliance Certificate above.";
+        loadHistory(currentQueueItem.asset_id);
         loadQueue();
     } catch (e) {
         msg.className = "msg err";
         msg.textContent = "Failed: " + e.message;
     }
 }
+
+el("certHtmlBtn").onclick = async function () {
+    if (!currentQueueItem) return;
+    var url = apiBase() + "/api/v1/assets/" + currentQueueItem.asset_id + "/certificate?format=html";
+    try {
+        var r = await fetch(url, { headers: authHeaders(false) });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        var html = await r.text();
+        var win = window.open("", "_blank");
+        if (win) { win.document.write(html); win.document.close(); }
+    } catch (e) {
+        alert("Could not open certificate: " + e.message);
+    }
+};
+
+el("certJsonBtn").onclick = async function () {
+    if (!currentQueueItem) return;
+    var url = apiBase() + "/api/v1/assets/" + currentQueueItem.asset_id + "/certificate?format=json";
+    try {
+        var r = await fetch(url, { headers: authHeaders(false) });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        var data = await r.json();
+        var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "gramtics-certificate-" + currentQueueItem.asset_id.slice(0, 8) + ".json";
+        a.click();
+    } catch (e) {
+        alert("Could not download certificate: " + e.message);
+    }
+};
 
 document.getElementById("refreshBtn").onclick = loadQueue;
 if (apiBase()) loadQueue();

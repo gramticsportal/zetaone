@@ -143,23 +143,12 @@ packs:
   forbidden_terms:
   - crypto
   - bitcoin
+  - ethereum
   - nft
-  - token
-  - cryptocurrency-related
-  - non-compliant
-  - state
-  - regulations
-  - allows
-  - categories
-  - advertised
-  - circumstances
   - cryptocurrency
-  - trading
-  - monetization
   - staking
-  - swapping
-  - prior
-  - written
+  - ico
+  - token sale
   forbidden_phrases:
   - buy bitcoin
   - crypto investment

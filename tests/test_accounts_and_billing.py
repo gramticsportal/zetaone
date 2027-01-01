@@ -122,11 +122,14 @@ def test_paid_routes_are_metered():
     "copy,expected",
     [
         ("FDA approved supplement for daily use.", "Supplement for daily use."),
-        ("Guaranteed returns, risk free investment!", "Returns, investment!"),
-        ("Cures cancer.", "[state a benefit you can substantiate]."),
+        ("Guaranteed returns, risk free investment!", "Make [product name] part of your daily routine. [add a claim you can prove]"),
+        ("Cures cancer.", "Make [product name] part of your daily routine. [add a claim you can prove]"),
         ("Clinically proven to cure colds overnight — guaranteed results.",
-         "[state a benefit you can substantiate] — results."),
-        ("Guaranteed weight loss in 7 days — no diet, no exercise.", "Weight loss in 7 days."),
+         "Make [product name] part of your daily routine. [add a claim you can prove]"),
+        ("Guaranteed weight loss in 7 days — no diet, no exercise.",
+         "Try [product name] alongside a balanced diet and regular exercise. [add a claim you can prove]"),
+        ("Our serum heals acne. Results guaranteed. Shop now.", "Our serum [add a claim you can prove]. Shop now."),
+        ("Lose 20 pounds in 2 weeks with our daily pill", "[add a claim you can prove] with our daily pill"),
         ("0% APR forever, no credit check required.",
          "[state the actual APR, promotional period and terms], [state your actual eligibility requirements]."),
     ],
@@ -136,6 +139,27 @@ def test_rewrites_delete_or_prompt(copy, expected):
     assert out["rewritten_text"] == expected
     assert out["needs_input"] is ("[" in expected)
     assert out["review_note"]
+
+
+def test_timeframe_is_removed_only_when_flagged():
+    copy = "Smoother skin in 3 days. Ships in 2 days."
+    out = suggest_compliant_rewrite(copy, [{"category_id": "health", "matched_text": "in 3 days"}])
+    assert out["rewritten_text"] == "Smoother skin. Ships in 2 days."
+
+
+@pytest.mark.parametrize(
+    "copy",
+    [
+        "Guaranteed weight loss in 7 days — no diet, no exercise.",
+        "Clinically proven to cure colds overnight — guaranteed results.",
+        "Lose 20 pounds in 2 weeks with our FDA approved pill",
+    ],
+)
+def test_suggested_ad_is_not_itself_rejected(copy):
+    client = TestClient(app)
+    draft = client.post("/check/instant", json={"text": copy}).json()["suggested_rewrite"]["rewritten_text"]
+    again = client.post("/check/instant", json={"text": draft}).json()
+    assert again["violations"] == [], draft
 
 
 def test_rewrite_rules_never_assert_new_facts():

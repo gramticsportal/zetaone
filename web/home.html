@@ -400,39 +400,15 @@
       border-bottom-color: var(--ok);
     }
 
-    .findings { display: grid; gap: 10px; }
-    .finding {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 13px 15px;
-      background: var(--surface);
-    }
-    .finding-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
-      flex-wrap: wrap;
-    }
-    .finding-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
-    .finding-code {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11.5px;
-      background: var(--surface-soft);
-      color: var(--brand);
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
-    .finding-desc { font-size: 13.5px; color: var(--muted); }
-    .finding-fix {
-      margin-top: 8px;
-      font-size: 13px;
-      color: var(--text);
-      background: var(--brand-soft);
-      padding: 8px 11px;
-      border-radius: 8px;
-    }
+    .res-count { font-size: 15px; font-weight: 600; margin-right: auto; }
+    .fix-list { list-style: none; margin-top: 14px; }
+    .fix-list li { padding: 9px 0; font-size: 14.5px; border-top: 1px solid var(--line); }
+    .fix-list li:first-child { border-top: 0; }
+    .fix-list strong { display: block; }
+    .fix-list span { color: var(--muted); }
+    .rules { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .rules summary { cursor: pointer; font-weight: 600; }
+    .rules p { margin-top: 8px; }
 
     .res-actions {
       display: flex;
@@ -580,6 +556,7 @@
     }
     .copy-mini:hover { background: var(--ok); color: #fff; }
     .rewrite-text { font-size: 14px; color: var(--text); font-weight: 500; margin-bottom: 6px; }
+    .rewrite-btns { display: flex; gap: 6px; flex: none; }
     .rewrite-disc { font-size: 12px; color: var(--muted); }
 
     .modal-bg {
@@ -1057,13 +1034,12 @@
         if (!text) return "";
         const valid = (terms || []).filter(Boolean);
         if (!valid.length) return esc(text);
-        let out = esc(text);
-        for (const term of valid.slice(0, 4)) {
-          const safeTerm = esc(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          const re = new RegExp(`(${safeTerm})`, "gi");
-          out = out.replace(re, `<mark class="${isOk ? "ok" : ""}">$1</mark>`);
-        }
-        return out;
+        // One pass, longest phrase first, so marks never nest and every phrase is shown.
+        const pattern = [...new Set(valid)]
+          .sort((a, b) => b.length - a.length)
+          .map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join("|");
+        return esc(text).replace(new RegExp(pattern, "gi"), (m) => `<mark class="${isOk ? "ok" : ""}">${m}</mark>`);
       }
 
       function offlineFallback(text) {
@@ -1144,6 +1120,68 @@
         };
       }
 
+      // Issue names follow the ad platforms' and regulators' own wording: Meta "Unrealistic
+      // outcomes", Google "Clickbait", TikTok "Misleading claims", FTC substantiation.
+      // The flagged wording picks the name first, then the rule. Codes are never shown.
+      const PHRASE_ISSUES = [
+        [/\b(lose|drop|shed)\b.*\d|\d+\s*(pounds?|lbs?|kgs?)/i, "Unrealistic weight-loss claim", "remove the number"],
+        [/guarantee/i, "Unrealistic outcome", "remove the guarantee"],
+        [/\bin (just |only |under )?\d+ (hour|day|week|month)|overnight|instant/i, "Unrealistic outcome", "remove the timeframe"],
+        [/proven|clinical|stud(y|ies)/i, "Unsubstantiated claim", "cite the study or remove it"],
+        [/\b(cure|heal|treat|reverse)/i, "Disease claim", "remove the medical claim"],
+        [/weight|\bfat\b/i, "Weight-loss claim", "back it up or remove it"],
+        [/\bfree\b/i, "Unclear offer", "state the full terms"],
+      ];
+      const RULE_ISSUES = [
+        [/^health\.(prescription|rx)/, "Prescription drug ad", "check you are approved to advertise it"],
+        [/^health\.unapproved/, "Restricted health product", "check the platform allows it"],
+        [/^health\.health_privacy/, "Personal health attribute", "talk about the product, not the reader"],
+        [/^health\.negative/, "Negative body image", "talk about the product, not the reader"],
+        [/^health\.material/, "Missing safety information", "add the key risks"],
+        [/^health\.disease/, "Disease claim", "remove the medical claim"],
+        [/^health\./, "Unsubstantiated health claim", "back it up or remove it"],
+        [/^misleading\.before_after/, "Before-and-after claim", "remove the comparison"],
+        [/^misleading\.clickbait/, "Clickbait", "use plain, factual wording"],
+        [/^misleading\.false_aff/, "Unsupported endorsement", "name the source or remove it"],
+        [/^misleading\.environmental/, "Environmental claim", "say exactly what is true and where"],
+        [/^misleading\.missing/, "Missing information", "state the full terms"],
+        [/^misleading\./, "Misleading claim", "back it up or remove it"],
+        [/^finance\./, "Financial claim", "state the full terms and risks"],
+        [/^privacy\./, "Privacy issue", "check how you collect and use data"],
+        [/^minors\./, "Ad may reach minors", "check the age limits"],
+        [/^gambling\./, "Gambling ad", "check your licence and age limits"],
+        [/^atc\./, "Alcohol, tobacco or cannabis ad", "check the platform allows it"],
+        [/^ip\./, "Copyright or trademark", "use only what you have rights to"],
+        [/^political\./, "Political ad", "add the required disclaimer"],
+        [/^discrimination\./, "Discriminatory content", "remove it"],
+      ];
+
+      function summarizeFixes(violations) {
+        const byPhrase = new Map();
+        for (const v of violations) {
+          const phrase = String(v.matched_text || v.matched_term || "").trim();
+          const rule = v.canonical_id || v.rule_id || "";
+          // Without a phrase (images, missing text), keep one entry per rule.
+          const key = phrase ? phrase.toLowerCase() : `\u0000${rule}`;
+          if (!byPhrase.has(key)) byPhrase.set(key, { phrase, rule });
+        }
+        const keys = [...byPhrase.keys()];
+        const rows = new Map();
+        for (const [key, item] of byPhrase) {
+          // "weight" adds nothing next to "weight loss".
+          if (keys.some((k) => k !== key && ` ${k} `.includes(` ${key} `))) continue;
+          const [, name, action] =
+            (item.phrase && PHRASE_ISSUES.find(([re]) => re.test(item.phrase))) ||
+            RULE_ISSUES.find(([re]) => re.test(item.rule)) ||
+            [null, "Policy issue", "review this before launching"];
+          const row = rows.get(name) || { name, phrases: [], actions: [] };
+          if (item.phrase) row.phrases.push(item.phrase);
+          if (!row.actions.includes(action)) row.actions.push(action);
+          rows.set(name, row);
+        }
+        return [...rows.values()];
+      }
+
       function renderResult(data, inputText) {
         const status = (data.compliance_status || "COMPLIANT").toUpperCase();
         const isBad = /NON_COMPLIANT|REJECT/.test(status);
@@ -1160,66 +1198,45 @@
         const matchedTerms = violations.map((v) => v.matched_text || v.matched_term).filter(Boolean);
         if (!matchedTerms.length && data.qualified_term) matchedTerms.push(data.qualified_term);
 
-        const findingsHtml = violations.length
-          ? violations.slice(0, 5).map((v) => {
-              const clause = (v.clause_ids && v.clause_ids[0]) || v.rule_id || v.canonical_id;
-              const label = (v.canonical_id || v.rule_id || "Policy match").replace(/[._]/g, " ");
-              const reason =
-                v.reason ||
-                (v.evidence_data && v.evidence_data.pattern_note) ||
-                `Matched "${v.matched_text || v.matched_term || "pattern"}"`;
-              const fix =
-                v.fix ||
-                (v.qualifier_classes && v.qualifier_classes.length
-                  ? `Add a clear qualifying disclosure (${v.qualifier_classes.join(", ").replace(/_/g, " ")}).`
-                  : "Remove or substantiate this claim before launching.");
-              return `
-                <div class="finding">
-                  <div class="finding-top">
-                    <span class="finding-title">${esc(label)}</span>
-                    <span class="finding-code">${esc(clause)}</span>
-                  </div>
-                  <div class="finding-desc">${esc(reason)}</div>
-                  <div class="finding-fix"><strong>Fix:</strong> ${esc(fix)}</div>
-                </div>
-              `;
-            }).join("")
-          : `
-            <div class="finding">
-              <div class="finding-top">
-                <span class="finding-title">No policy violations detected</span>
-                <span class="finding-code">${esc(data.platform || "all")} · ${data.packs_evaluated || 54} packs</span>
-              </div>
-              <div class="finding-desc">
-                ${data.qualified_term
-                  ? "Claim includes a qualifying disclosure that satisfies FTC Green Guides rules."
-                  : "No prohibited patterns fired across the active policy packs."}
-              </div>
-            </div>
-          `;
+        const fixes = summarizeFixes(violations);
+        const fixesHtml = fixes.length
+          ? `<ul class="fix-list">${fixes.map((f) => `
+              <li>
+                <strong>${esc(f.name)}</strong>
+                <span>${f.phrases.length ? f.phrases.map((p) => `“${esc(p)}”`).join(", ") + ": " : ""}${esc(f.actions.join(" and "))}.</span>
+              </li>`).join("")}</ul>`
+          : "";
 
         const policyHref = isStatic ? "policylens.html" : "/ui/policylens.html";
         const reviewHref = isStatic ? "reviewlens.html" : "/ui/reviewlens.html";
 
         const rw = data.suggested_rewrite;
-        const rewriteHtml =
-          rw && violations.length && rw.rewritten_text
-            ? `
+        const showRewrite = !!(rw && violations.length && rw.changed && rw.rewritten_text);
+        const rewriteHtml = showRewrite
+          ? `
             <div class="rewrite-card">
               <div class="rewrite-top">
-                <strong>Suggested edit (draft)</strong>
-                <button type="button" class="copy-mini" id="copyRewriteBtn">Copy draft</button>
+                <strong>Try this instead</strong>
+                <span class="rewrite-btns">
+                  <button type="button" class="copy-mini" id="useRewriteBtn">Edit this draft</button>
+                  <button type="button" class="copy-mini" id="copyRewriteBtn">Copy</button>
+                </span>
               </div>
-              <div class="rewrite-text" id="rewriteText">${esc(rw.rewritten_text)}</div>
-              ${rw.recommended_disclosure ? `<div class="rewrite-disc"><strong>Disclosure to consider, if it applies:</strong> ${esc(rw.recommended_disclosure)}</div>` : ""}
-              ${rw.review_note ? `<div class="rewrite-disc">${esc(rw.review_note)}</div>` : ""}
+              <div class="rewrite-text">${esc(rw.rewritten_text)}</div>
+              <div class="rewrite-disc">Draft only. ${/\[/.test(rw.rewritten_text) ? "Fill in the [brackets] and check it again." : "Make sure it's true, then check it again."}</div>
             </div>
           `
-            : "";
+          : "";
+
+        const disclosure = rw && violations.length && rw.recommended_disclosure;
+        const detailsHtml = disclosure
+          ? `<details class="rules"><summary>Disclosure to add, if it applies</summary><p>${esc(disclosure)}</p></details>`
+          : "";
 
         resultPanel.innerHTML = `
           <div class="res-header">
             <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+            <span class="res-count">${fixes.length ? `${fixes.length} thing${fixes.length > 1 ? "s" : ""} to fix` : "Nothing to fix"}</span>
             <span class="res-meta">
               Risk ${Math.round(data.risk_score || 0)}/100
             </span>
@@ -1227,8 +1244,9 @@
           <div class="highlighted-copy">
             ${highlightText(inputText || "(Image creative)", matchedTerms, !violations.length)}
           </div>
-          <div class="findings">${findingsHtml}</div>
           ${rewriteHtml}
+          ${fixesHtml}
+          ${detailsHtml}
           <div class="res-actions">
             <span style="color:var(--muted);">
               ${data.live ? "" : "Demo result: not checked by the live engine"}
@@ -1243,8 +1261,15 @@
         if (copyBtn && rw) {
           copyBtn.addEventListener("click", () => {
             navigator.clipboard && navigator.clipboard.writeText(rw.rewritten_text);
-            copyBtn.textContent = "Copied ✓";
-            setTimeout(() => { copyBtn.textContent = "Copy draft"; }, 1600);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+          });
+          $("useRewriteBtn").addEventListener("click", () => {
+            copyInput.value = rw.rewritten_text;
+            updateBtnState();
+            copyInput.focus();
+            const start = copyInput.value.indexOf("[");
+            if (start >= 0) copyInput.setSelectionRange(start, copyInput.value.indexOf("]", start) + 1);
           });
         }
         resultPanel.classList.add("show");
